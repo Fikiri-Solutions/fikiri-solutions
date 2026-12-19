@@ -141,6 +141,12 @@
       });
       return;
     }
+    // Eager first paint: anything already near the viewport must not wait on IO.
+    const eagerBottom = window.innerHeight * 1.15;
+    targets.forEach(function (node) {
+      const top = node.getBoundingClientRect().top;
+      if (top < eagerBottom) node.classList.add("is-in");
+    });
     const io = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
@@ -150,23 +156,58 @@
           }
         });
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
+      // Generous margin so mobile scroll reveals cards before they feel "late"
+      { rootMargin: "12% 0px 18% 0px", threshold: 0.01 }
     );
     targets.forEach(function (node) {
-      io.observe(node);
+      if (!node.classList.contains("is-in")) io.observe(node);
+    });
+  }
+
+  function updateRailButtons(rail) {
+    const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const atStart = rail.scrollLeft <= 4;
+    const atEnd = rail.scrollLeft >= maxScroll - 4;
+    document.querySelectorAll('.rail-btn[data-rail="live"]').forEach(function (btn) {
+      const dir = Number(btn.getAttribute("data-dir") || "1");
+      btn.disabled = dir < 0 ? atStart : atEnd;
     });
   }
 
   function wireRailControls() {
+    const rail = document.getElementById("live-rail");
+    if (!rail) return;
+
     document.querySelectorAll(".rail-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const id = btn.getAttribute("data-rail") === "live" ? "live-rail" : null;
-        const rail = id ? document.getElementById(id) : null;
-        if (!rail) return;
+        const target = id ? document.getElementById(id) : null;
+        if (!target) return;
         const dir = Number(btn.getAttribute("data-dir") || "1");
-        const step = Math.max(rail.clientWidth * 0.78, 280);
-        rail.scrollBy({ left: dir * step, behavior: reduceMotion ? "auto" : "smooth" });
+        const card = target.querySelector(".project");
+        const step = card
+          ? card.getBoundingClientRect().width + 16
+          : Math.max(target.clientWidth * 0.78, 280);
+        target.scrollBy({ left: dir * step, behavior: reduceMotion ? "auto" : "smooth" });
       });
+    });
+
+    let ticking = false;
+    rail.addEventListener(
+      "scroll",
+      function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          updateRailButtons(rail);
+          ticking = false;
+        });
+      },
+      { passive: true }
+    );
+    updateRailButtons(rail);
+    window.addEventListener("resize", function () {
+      updateRailButtons(rail);
     });
   }
 

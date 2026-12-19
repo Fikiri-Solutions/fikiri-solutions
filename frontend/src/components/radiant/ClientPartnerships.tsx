@@ -277,7 +277,16 @@ export function ClientPartnerships() {
             <p className="max-w-2xl text-base font-medium text-white sm:text-lg">
               Have a workflow, customer follow-up, or software problem you are trying to solve?
             </p>
-            <Button to="/intake">Start a workflow conversation</Button>
+            <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
+              <Button to="/intake">Start a workflow conversation</Button>
+              {/* Hard link: /work/ is a static lookbook, not an SPA route */}
+              <a
+                href="/work/"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-transparent bg-white/10 px-4 py-2 text-center font-serif font-medium text-white ring-1 ring-white/20 touch-manipulation transition-colors duration-200 hover:bg-white/15 sm:py-2.5"
+              >
+                Browse selected work
+              </a>
+            </div>
           </div>
         </Reveal>
       </Container>

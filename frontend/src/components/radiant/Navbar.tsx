@@ -8,21 +8,26 @@ import { PlusGrid, PlusGridItem, PlusGridRow } from './PlusGrid'
 import { Container } from './Container'
 import { useAuth } from '@/contexts/AuthContext'
 
-function buildNavLinks(
+/** SPA route (`to`) or hard navigation (`href`) for static surfaces like /work/. */
+export type MarketingNavLink =
+  | { label: string; to: string; href?: undefined }
+  | { label: string; href: string; to?: undefined }
+
+export function buildNavLinks(
   isAuthenticated: boolean,
   onboardingCompleted: boolean | undefined
-): { to: string; label: string }[] {
+): MarketingNavLink[] {
+  const shared: MarketingNavLink[] = [
+    { to: '/pricing', label: 'Pricing' },
+    // Static lookbook — must use <a href>, not React Router (SPA would 404).
+    { href: '/work/', label: 'Work' },
+    { to: '/about', label: 'About' },
+  ]
   if (!isAuthenticated) {
-    return [
-      { to: '/pricing', label: 'Pricing' },
-      { to: '/about', label: 'About' },
-      { to: '/login', label: 'Login' },
-      { to: '/signup', label: 'Sign up' },
-    ]
+    return [...shared, { to: '/login', label: 'Login' }, { to: '/signup', label: 'Sign up' }]
   }
   return [
-    { to: '/pricing', label: 'Pricing' },
-    { to: '/about', label: 'About' },
+    ...shared,
     onboardingCompleted
       ? { to: '/dashboard', label: 'Dashboard' }
       : { to: '/onboarding', label: 'Continue setup' },
@@ -34,20 +39,39 @@ const onDarkLinkClass =
 const onLightLinkClass =
   'flex min-h-[44px] items-center rounded-lg px-4 py-3 text-base font-medium !text-foreground hover:bg-black/5 touch-manipulation'
 
+function NavAnchor({
+  link,
+  className,
+}: {
+  link: MarketingNavLink
+  className: string
+}) {
+  if (link.href !== undefined) {
+    return (
+      <a href={link.href} className={className}>
+        {link.label}
+      </a>
+    )
+  }
+  return (
+    <RadiantLink to={link.to} className={className}>
+      {link.label}
+    </RadiantLink>
+  )
+}
+
 function DesktopNav({
   links,
   onDark,
 }: {
-  links: { to: string; label: string }[]
+  links: MarketingNavLink[]
   onDark?: boolean
 }) {
   return (
     <nav className="relative hidden lg:flex">
-      {links.map(({ to, label }) => (
-        <PlusGridItem key={to} className="relative flex">
-          <RadiantLink to={to} className={onDark ? onDarkLinkClass : onLightLinkClass}>
-            {label}
-          </RadiantLink>
+      {links.map((link) => (
+        <PlusGridItem key={link.href ?? link.to} className="relative flex">
+          <NavAnchor link={link} className={onDark ? onDarkLinkClass : onLightLinkClass} />
         </PlusGridItem>
       ))}
     </nav>
@@ -74,10 +98,13 @@ function MobileNav({
   onDark,
   marketing,
 }: {
-  links: { to: string; label: string }[]
+  links: MarketingNavLink[]
   onDark?: boolean
   marketing?: boolean
 }) {
+  const mobileLinkClass = onDark
+    ? 'flex min-h-[44px] items-center px-3 py-3 text-base font-medium !text-white touch-manipulation'
+    : 'flex min-h-[44px] items-center px-3 py-3 text-base font-medium !text-foreground touch-manipulation'
   return (
     <DisclosurePanel
       className={clsx(
@@ -91,18 +118,8 @@ function MobileNav({
         often stick at near-zero opacity and look like missing/dark links.
       */}
       <div className="flex flex-col gap-1 py-3">
-        {links.map(({ to, label }) => (
-          <RadiantLink
-            key={to}
-            to={to}
-            className={
-              onDark
-                ? 'flex min-h-[44px] items-center px-3 py-3 text-base font-medium !text-white touch-manipulation'
-                : 'flex min-h-[44px] items-center px-3 py-3 text-base font-medium !text-foreground touch-manipulation'
-            }
-          >
-            {label}
-          </RadiantLink>
+        {links.map((link) => (
+          <NavAnchor key={link.href ?? link.to} link={link} className={mobileLinkClass} />
         ))}
       </div>
     </DisclosurePanel>

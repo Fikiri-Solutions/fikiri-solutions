@@ -30,6 +30,13 @@ describe('work lookbook routing', () => {
     expect(middleware).toMatch(/work\(\?:\/\|\$\)/)
   })
 
+  it('ships site-bar chrome for arrival orientation back to the main site', () => {
+    const html = readFileSync(resolve(root, 'public/work/index.html'), 'utf8')
+    expect(html).toContain('class="site-bar"')
+    expect(html).toContain('href="https://fikirisolutions.com/"')
+    expect(html).toMatch(/styles\.css\?v=\d+/)
+  })
+
   it('ships seven mockup thumbs referenced by data.js', () => {
     const thumbs = [...dataJs.matchAll(/thumbSrc:\s*"([^"]+)"/g)].map((m) => m[1].split('?')[0])
     expect(thumbs).toHaveLength(7)

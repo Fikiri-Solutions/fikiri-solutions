@@ -64,13 +64,24 @@ function SitemapLinks({ children }: { children: React.ReactNode }) {
   return <ul className="mt-5 space-y-1 text-sm sm:mt-6">{children}</ul>
 }
 
+const sitemapLinkClass =
+  'inline-flex min-h-[44px] items-center font-normal !text-white/70 transition-colors hover:!text-white touch-manipulation'
+
 function SitemapLink(props: React.ComponentPropsWithoutRef<typeof RadiantLink>) {
   return (
     <li>
-      <RadiantLink
-        {...props}
-        className="inline-flex min-h-[44px] items-center font-normal !text-white/70 transition-colors hover:!text-white touch-manipulation"
-      />
+      <RadiantLink {...props} className={sitemapLinkClass} />
+    </li>
+  )
+}
+
+/** Hard navigation for static surfaces (e.g. /work/) — not React Router. */
+function SitemapHref({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <a href={href} className={sitemapLinkClass}>
+        {children}
+      </a>
     </li>
   )
 }
@@ -89,6 +100,7 @@ function Sitemap() {
         <SitemapHeading>Company</SitemapHeading>
         <SitemapLinks>
           <SitemapLink to="/about">About</SitemapLink>
+          <SitemapHref href="/work/">Work</SitemapHref>
           <SitemapLink to="/contact">Contact us</SitemapLink>
         </SitemapLinks>
       </div>

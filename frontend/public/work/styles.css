@@ -29,15 +29,78 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: max(1rem, env(safe-area-inset-top));
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--ink);
   font-family: var(--font-ui);
   background: var(--page);
   -webkit-font-smoothing: antialiased;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+#work,
+#mockups {
+  scroll-margin-top: max(1rem, env(safe-area-inset-top));
+}
+
+/* Orientation chrome over the hero — does not break full-bleed composition */
+.site-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  padding: max(0.65rem, env(safe-area-inset-top)) clamp(1rem, 4vw, 2rem) 0.65rem;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 15, 12, 0.72) 0%,
+    rgba(20, 15, 12, 0.28) 70%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.site-bar a {
+  pointer-events: auto;
+}
+
+.site-bar-back,
+.site-bar-here {
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.site-bar-back {
+  color: rgba(246, 239, 230, 0.78);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.site-bar-back:active {
+  color: #fff;
+}
+
+.site-bar-here {
+  color: #fdba74;
 }
 
 img {
@@ -68,11 +131,18 @@ a {
 /* ——— Hero: one composition, brand-first, full-bleed ——— */
 .hero {
   position: relative;
-  min-height: 100svh;
+  /* Mobile: leave a peek of #work so the page doesn’t feel like a dead end */
+  min-height: min(100svh, 46rem);
   display: grid;
   align-items: end;
   isolation: isolate;
   overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    min-height: 100svh;
+  }
 }
 
 .hero-media {
@@ -182,7 +252,9 @@ a {
   font-size: 0.92rem;
   font-weight: 500;
   text-decoration: none;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn.primary {
@@ -190,8 +262,9 @@ a {
   color: #fff;
 }
 
-.btn.primary:hover {
+.btn.primary:active {
   background: var(--ember-deep);
+  transform: scale(0.98);
 }
 
 .btn.ghost {
@@ -200,8 +273,20 @@ a {
   color: var(--ink);
 }
 
-.btn.ghost:hover {
-  border-color: rgba(246, 239, 230, 0.35);
+.btn.ghost:active {
+  border-color: rgba(246, 239, 230, 0.45);
+  background: rgba(246, 239, 230, 0.06);
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn.primary:hover {
+    background: var(--ember-deep);
+  }
+
+  .btn.ghost:hover {
+    border-color: rgba(246, 239, 230, 0.35);
+  }
 }
 
 .btn:focus-visible {
@@ -270,8 +355,10 @@ a {
 }
 
 .rail-btn {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--page-elevated) 80%, transparent);
@@ -279,16 +366,32 @@ a {
   font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s var(--ease);
 }
 
-.rail-btn:hover {
-  border-color: rgba(246, 239, 230, 0.35);
+.rail-btn:active {
+  border-color: rgba(231, 100, 28, 0.55);
+  background: rgba(231, 100, 28, 0.18);
+  transform: scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rail-btn:hover {
+    border-color: rgba(246, 239, 230, 0.35);
+  }
 }
 
 .rail-btn:focus-visible {
   outline: 2px solid var(--ember);
   outline-offset: 2px;
+}
+
+.rail-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  transform: none;
 }
 
 .rail {
@@ -304,6 +407,8 @@ a {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: rgba(231, 100, 28, 0.45) transparent;
+  /* Avoid vertical page scroll fighting the horizontal rail on touch */
+  touch-action: pan-x;
 }
 
 .rail:focus-visible {
@@ -335,8 +440,10 @@ a {
   transform: none;
 }
 
-.project:hover {
-  border-color: rgba(231, 100, 28, 0.35);
+@media (hover: hover) and (pointer: fine) {
+  .project:hover {
+    border-color: rgba(231, 100, 28, 0.35);
+  }
 }
 
 .logo-plate {
@@ -439,16 +546,18 @@ a {
   transform: none;
 }
 
-.preview-item.is-in:hover {
-  border-color: rgba(231, 100, 28, 0.45);
-  transform: translateY(-8px) scale(1.015);
-  box-shadow:
-    0 22px 44px rgba(0, 0, 0, 0.38),
-    0 0 0 1px rgba(231, 100, 28, 0.18);
-}
+@media (hover: hover) and (pointer: fine) {
+  .preview-item.is-in:hover {
+    border-color: rgba(231, 100, 28, 0.45);
+    transform: translateY(-8px) scale(1.015);
+    box-shadow:
+      0 22px 44px rgba(0, 0, 0, 0.38),
+      0 0 0 1px rgba(231, 100, 28, 0.18);
+  }
 
-.preview-item.is-in:hover .preview-thumb img {
-  transform: scale(1.08) translateY(-2%);
+  .preview-item.is-in:hover .preview-thumb img {
+    transform: scale(1.08) translateY(-2%);
+  }
 }
 
 .preview-thumb {
