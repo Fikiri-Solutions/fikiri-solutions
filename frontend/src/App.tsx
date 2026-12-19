@@ -59,6 +59,7 @@ const ErrorPage = named(() => import('./pages/ErrorPages'), 'ErrorPage')
 // Auth
 const Login = named(() => import('./pages/Login'), 'Login')
 const Signup = named(() => import('./pages/Signup'), 'Signup')
+const SsoCallback = named(() => import('./pages/SsoCallback'), 'SsoCallback')
 // ForgotPassword / ResetPassword stay eager: pre-commit secret scanner false-positives on those names in lazy import lines.
 const VerifyEmail = named(() => import('./pages/VerifyEmail'), 'VerifyEmail')
 
@@ -206,6 +207,7 @@ function App() {
                               <Signup />
                             </AuthRoute>
                           } />
+                          <Route path="/auth/sso/callback" element={<SsoCallback />} />
                           <Route path="/forgot-password" element={
                             <AuthRoute>
                               <ForgotPassword />

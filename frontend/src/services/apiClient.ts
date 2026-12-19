@@ -557,7 +557,8 @@ class ApiClient {
           const isAuthCall =
             reqUrl.includes('/auth/refresh') ||
             reqUrl.includes('/auth/login') ||
-            reqUrl.includes('/auth/signup')
+            reqUrl.includes('/auth/signup') ||
+            reqUrl.includes('/auth/sso/')
           if (!isAuthCall && !cfg._retry && typeof window !== 'undefined') {
             const hasRefresh = !!localStorage.getItem('fikiri-refresh-token')
             if (hasRefresh) {
@@ -587,7 +588,7 @@ class ApiClient {
             return Promise.reject(error)
           }
 
-          const isLoginRequest = reqUrl.includes('/auth/login')
+          const isLoginRequest = reqUrl.includes('/auth/login') || reqUrl.includes('/auth/sso/')
 
           if (!isLoginRequest && !shouldSuppressUnauthorizedRedirect()) {
             if (typeof window !== 'undefined') {
@@ -631,6 +632,32 @@ class ApiClient {
 
   async signup(signupData: Record<string, any>): Promise<{ success: boolean; data?: { user?: any; tokens?: { access_token?: string } }; error?: string }> {
     const response = await this.client.post('/auth/signup', signupData, { timeout: AUTH_REQUEST_TIMEOUT_MS })
+    return response.data
+  }
+
+  /** Provider sign-in URL for Google/Microsoft. Signup intent requires terms_accepted. */
+  async startSso(
+    provider: 'google' | 'microsoft',
+    params: { intent: 'login' | 'signup'; terms_accepted?: boolean; marketing_consent?: boolean },
+  ): Promise<{ success: boolean; data?: { url?: string }; error?: string }> {
+    const response = await this.client.get(`/auth/sso/${provider}/start`, {
+      params: {
+        intent: params.intent,
+        terms_accepted: params.terms_accepted ? '1' : undefined,
+        marketing_consent: params.marketing_consent ? '1' : undefined,
+      },
+      timeout: AUTH_REQUEST_TIMEOUT_MS,
+    })
+    return response.data
+  }
+
+  /** Same response shape as login(). */
+  async exchangeSsoCode(code: string): Promise<{
+    success: boolean
+    data?: { user?: any; access_token?: string; refresh_token?: string }
+    error?: string
+  }> {
+    const response = await this.client.post('/auth/sso/exchange', { code }, { timeout: AUTH_REQUEST_TIMEOUT_MS })
     return response.data
   }
 

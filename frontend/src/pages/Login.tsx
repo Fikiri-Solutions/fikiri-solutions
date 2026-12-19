@@ -8,6 +8,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiClient } from '../services/apiClient'
 import { loadGmailLookbackId } from '../utils/gmailLookbackStorage'
 import { AUTOCOMPLETE } from '../constants/autocomplete'
+import { enabledSsoProviders, SSO_PROVIDER_LABELS, ssoErrorMessage, type SsoProvider } from '../lib/sso'
+
+const SSO_PROVIDERS = enabledSsoProviders()
 
 export const Login: React.FC = () => {
   const [rememberMe, setRememberMe] = useState(() => {
@@ -36,7 +39,12 @@ export const Login: React.FC = () => {
     } catch { /* ignore */ }
     return ''
   })
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() =>
+    typeof window === 'undefined'
+      ? ''
+      : ssoErrorMessage(new URLSearchParams(window.location.search).get('sso_error')) ?? '',
+  )
+  const [ssoLoading, setSsoLoading] = useState<SsoProvider | null>(null)
   const [emailError, setEmailError] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -259,6 +267,23 @@ export const Login: React.FC = () => {
     })
   }
 
+  const handleSsoLogin = async (provider: SsoProvider) => {
+    setSsoLoading(provider)
+    setError('')
+    try {
+      trackLogin(provider, 'sso')
+      const result = await apiClient.startSso(provider, { intent: 'login' })
+      if (result?.data?.url) {
+        window.location.href = result.data.url
+        return
+      }
+      setError(ssoErrorMessage('sso_disabled') ?? '')
+    } catch {
+      setError(ssoErrorMessage('sso_disabled') ?? '')
+    }
+    setSsoLoading(null)
+  }
+
   const handleMicrosoftLogin = async () => {
     setIsMicrosoftLoading(true)
     setError('')
@@ -470,6 +495,28 @@ export const Login: React.FC = () => {
                 </div>
               </div>
 
+              {SSO_PROVIDERS.length > 0 ? (
+              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {SSO_PROVIDERS.map((provider) => (
+                  <button
+                    key={provider}
+                    type="button"
+                    onClick={() => handleSsoLogin(provider)}
+                    disabled={ssoLoading !== null}
+                    className="w-full min-h-[44px] touch-manipulation inline-flex items-center justify-center gap-2 py-3 px-3 sm:px-4 border border-stone-300 rounded-xl shadow-sm bg-white text-sm font-medium text-stone-800 hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-primary transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {provider === 'google' ? (
+                      <Chrome className="h-5 w-5 shrink-0" aria-hidden />
+                    ) : (
+                      <Building2 className="h-5 w-5 shrink-0" aria-hidden />
+                    )}
+                    <span className="truncate">
+                      {ssoLoading === provider ? 'Connecting...' : SSO_PROVIDER_LABELS[provider]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              ) : (
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <button
                   type="button"
@@ -500,6 +547,7 @@ export const Login: React.FC = () => {
                   <span className="truncate">GitHub (soon)</span>
                 </button>
               </div>
+              )}
             </div>
 
             {/* Sign Up Button */}

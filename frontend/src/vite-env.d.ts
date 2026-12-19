@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_WEBSOCKET?: string
   readonly VITE_SUPABASE_URL?: string
   readonly VITE_SUPABASE_ANON_KEY?: string
+  /** Comma list of sign-in providers to show ("google,microsoft"). Must match backend FIKIRI_SSO_PROVIDERS. */
+  readonly VITE_SSO_PROVIDERS?: string
 }
 
 interface ImportMeta {

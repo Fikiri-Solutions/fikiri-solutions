@@ -20,6 +20,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUserActivityTracking } from '../contexts/ActivityContext';
 import { SMS_CONSENT } from '../constants/smsConsent';
 import { AUTOCOMPLETE } from '../constants/autocomplete';
+import { apiClient } from '../services/apiClient';
+import { enabledSsoProviders, SSO_PROVIDER_LABELS, ssoErrorMessage, type SsoProvider } from '../lib/sso';
+
+const SSO_PROVIDERS = enabledSsoProviders();
 
 const Signup: React.FC = () => {
   const reduceMotion = useReducedMotion();
@@ -36,8 +40,15 @@ const Signup: React.FC = () => {
     smsConsent: false,
   });
   
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    if (typeof window === 'undefined') return initial;
+    const message = ssoErrorMessage(new URLSearchParams(window.location.search).get('sso_error'));
+    if (message) initial.submit = message;
+    return initial;
+  });
   const [isLoading, setIsLoading] = useState(false);
+  const [ssoLoading, setSsoLoading] = useState<SsoProvider | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
@@ -119,6 +130,31 @@ const Signup: React.FC = () => {
         [name]: ''
       }));
     }
+  };
+
+  const handleSsoSignup = async (provider: SsoProvider) => {
+    if (!formData.agreeToTerms) {
+      setErrors({ agreeToTerms: 'You must agree to the terms and conditions' });
+      return;
+    }
+    setSsoLoading(provider);
+    setErrors({});
+    try {
+      trackSignup(provider, 'sso');
+      const result = await apiClient.startSso(provider, {
+        intent: 'signup',
+        terms_accepted: true,
+        marketing_consent: formData.subscribeNewsletter,
+      });
+      if (result?.data?.url) {
+        window.location.href = result.data.url;
+        return;
+      }
+      setErrors({ submit: ssoErrorMessage('sso_disabled') ?? '' });
+    } catch {
+      setErrors({ submit: ssoErrorMessage('sso_disabled') ?? '' });
+    }
+    setSsoLoading(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -533,6 +569,33 @@ const Signup: React.FC = () => {
                 </div>
               </div>
 
+              {SSO_PROVIDERS.length > 0 ? (
+              <>
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {SSO_PROVIDERS.map((provider) => (
+                  <button
+                    key={provider}
+                    type="button"
+                    onClick={() => handleSsoSignup(provider)}
+                    disabled={ssoLoading !== null}
+                    className="w-full min-h-[44px] touch-manipulation inline-flex items-center justify-center gap-2 py-3 px-3 sm:px-4 border border-white/20 rounded-xl bg-white/10 text-sm font-medium text-white hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-brand-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                  >
+                    {provider === 'google' ? (
+                      <Chrome className="h-5 w-5 shrink-0" aria-hidden />
+                    ) : (
+                      <Building className="h-5 w-5 shrink-0" aria-hidden />
+                    )}
+                    <span className="text-center leading-snug">
+                      {ssoLoading === provider ? 'Connecting...' : SSO_PROVIDER_LABELS[provider]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-center text-xs text-gray-400">
+                Check the Terms box above first. Your name and email come from the provider.
+              </p>
+              </>
+              ) : (
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -554,6 +617,7 @@ const Signup: React.FC = () => {
                   <span className="text-center leading-snug">GitHub (coming soon)</span>
                 </button>
               </div>
+              )}
             </div>
 
             {/* Sign In Link */}

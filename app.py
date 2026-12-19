@@ -179,6 +179,7 @@ from routes import (
     user_bp,
 )
 from routes.integrations import integrations_bp
+from routes.auth_sso import sso_bp
 from routes.appointments import appointments_bp
 from routes.google_risc import google_risc_bp
 from routes.email_triage import email_triage_bp
@@ -1079,6 +1080,7 @@ def register_blueprints(app):
         (dashboard_bp, 'dashboard'),
         (service_usage_bp, 'service_usage'),
         (auth_bp, 'auth'),
+        (sso_bp, 'auth_sso'),
         (ai_assistant_demo_bp, 'ai_assistant_demo'),
         (business_bp, 'routes_business'),
         (jobs_bp, 'routes_jobs'),

@@ -55,6 +55,8 @@ export interface SignupExtras {
 
 interface AuthContextType extends AuthState {
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string; user?: User }>
+  /** Finish Google/Microsoft sign-in with the one-time code from /auth/sso/callback. */
+  completeSsoLogin: (code: string) => Promise<{ success: boolean; error?: string; user?: User }>
   signup: (
     email: string,
     password: string,
@@ -533,6 +535,32 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }
 
+  const completeSsoLogin = async (code: string): Promise<{ success: boolean; error?: string; user?: User }> => {
+    try {
+      const data = await apiClient.exchangeSsoCode(code)
+      const user = data.data?.user as User | undefined
+      if (!data.success || !user?.id) {
+        return { success: false, error: data.error || 'Sign-in failed. Please try again.' }
+      }
+      // Same storage keys as login() so RouteGuard and token refresh behave identically.
+      localStorage.setItem('fikiri-user', JSON.stringify(user))
+      localStorage.setItem('fikiri-user-id', user.id.toString())
+      if (data.data?.access_token) {
+        localStorage.setItem('fikiri-token', data.data.access_token)
+      }
+      if (data.data?.refresh_token) {
+        localStorage.setItem('fikiri-refresh-token', data.data.refresh_token)
+      }
+      setAuthState(prev => ({ ...prev, user, isAuthenticated: true, isLoading: false }))
+      return { success: true, user }
+    } catch (error: any) {
+      if (error?.response?.status === 429) {
+        return { success: false, error: 'Too many sign-in attempts. Please wait a few minutes and try again.' }
+      }
+      return { success: false, error: error?.response?.data?.error || 'This sign-in link has expired. Please try again.' }
+    }
+  }
+
   const signup = async (
     email: string,
     password: string,
@@ -714,6 +742,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const value: AuthContextType = {
     ...authState,
     login,
+    completeSsoLogin,
     signup,
     logout,
     updateUser,
