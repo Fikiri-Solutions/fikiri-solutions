@@ -45,4 +45,13 @@ describe('work lookbook routing', () => {
     }
     expect(dataJs).toContain('voluble-khapse-43b88e.netlify.app')
   })
+
+  // static/lookbook is the dev source; production serves public/work. They are synced by hand.
+  it('keeps static/lookbook identical to public/work', () => {
+    for (const file of ['index.html', 'styles.css', 'work.js', 'data.js']) {
+      const shipped = readFileSync(resolve(root, 'public/work', file), 'utf8')
+      const source = readFileSync(resolve(root, '../static/lookbook', file), 'utf8')
+      expect(source, file).toBe(shipped)
+    }
+  })
 })
