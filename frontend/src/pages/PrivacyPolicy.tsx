@@ -5,6 +5,7 @@ import { RadiantLayout } from '../components/radiant';
 import { MarketingChatWidget } from '../components/MarketingChatWidget';
 import { useAuth } from '../contexts/AuthContext';
 import { PageMeta } from '../components/PageMeta';
+import { openCookiePreferences } from '../lib/cookieConsent';
 
 const PrivacyPolicy: React.FC = () => {
   const navigate = useNavigate();
@@ -59,7 +60,7 @@ const PrivacyPolicy: React.FC = () => {
             <div className="prose prose-invert max-w-none">
               <p className="text-gray-300 mb-6">
                 <strong>Effective Date:</strong> October 18, 2025<br />
-                <strong>Last Updated:</strong> September 28, 2026
+                <strong>Last Updated:</strong> December 19, 2026
               </p>
 
               <section className="mb-8">
@@ -181,6 +182,7 @@ const PrivacyPolicy: React.FC = () => {
                 <ul className="list-disc list-inside text-gray-300 mb-4 space-y-2">
                   <li><strong>Essential / functional:</strong> Keep you signed in, maintain session security, and remember preferences needed for the Service to work</li>
                   <li><strong>Analytics / performance:</strong> Understand feature usage and conversion funnels using first-party analytics on our own systems, plus free-tier performance metrics (Vercel Speed Insights). We do not use Vercel Web Analytics. No third-party advertising trackers.</li>
+                  <li><strong>Session replay and heatmaps (only if you accept):</strong> We use Microsoft Clarity to record session replays and click and scroll heatmaps, so we can find usability problems. Clarity loads and sets its own cookies (for example _clck and _clsk) only after you click Accept on our cookie banner. Microsoft processes this data under its own <a href="https://privacy.microsoft.com/privacystatement" className="text-brand-primary hover:text-muted-foreground" target="_blank" rel="noopener noreferrer">privacy statement</a>. If you reject, Clarity does not load.</li>
                   <li><strong>Security:</strong> Support fraud detection, rate limiting, and abuse prevention</li>
                 </ul>
                 <p className="text-gray-300 mb-3">
@@ -188,6 +190,16 @@ const PrivacyPolicy: React.FC = () => {
                   Signed-in users may also manage related privacy preferences in{' '}
                   <a href="/privacy-settings" className="text-brand-primary hover:text-muted-foreground">Privacy Settings</a> where available.
                   We do not use third-party advertising cookies that track you across other websites, and we do not sell data collected via cookies.
+                </p>
+                <p className="text-gray-300 mb-3">
+                  <strong>Change your choice:</strong>{' '}
+                  <button
+                    type="button"
+                    onClick={openCookiePreferences}
+                    className="text-brand-primary underline hover:text-muted-foreground"
+                  >
+                    Cookie preferences
+                  </button>
                 </p>
                 <p className="text-gray-300 mb-3">
                   <strong>Do Not Track:</strong> Some browsers send a &quot;Do Not Track&quot; signal. There is no consistent industry standard for responding to these signals; we currently do not alter our practices solely based on a Do Not Track signal. You can still use the controls above.

@@ -8,6 +8,8 @@ import { CustomizationProvider } from './contexts/CustomizationContext'
 import { ActivityProvider } from './contexts/ActivityContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { ScrollToTop } from './components/ScrollToTop'
+import { CookieConsentBanner } from './components/CookieConsentBanner'
+import { COOKIE_CHOICE_EVENT, getCookieChoice, type CookieChoice } from './lib/cookieConsent'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { RouteLoadingFallback } from './components/RouteLoadingFallback'
 import { ProtectedRoute, AuthRoute, OnboardingRoute } from './components/RouteGuard'
@@ -137,11 +139,19 @@ function App() {
     return import.meta.env.VITE_ENABLE_ANALYTICS === 'true'
   }, [])
 
+  // Microsoft Clarity loads only after the visitor accepts cookies (banner in CookieConsentBanner).
   useEffect(() => {
     if (!enableSiteTelemetry) return
-    void import('./lib/microsoftClarity').then(({ initMicrosoftClarity }) => {
-      initMicrosoftClarity()
-    })
+    const startIfAccepted = (choice: CookieChoice | null) => {
+      if (choice !== 'accepted') return
+      void import('./lib/microsoftClarity').then(({ initMicrosoftClarity }) => {
+        initMicrosoftClarity()
+      })
+    }
+    startIfAccepted(getCookieChoice())
+    const onChoice = (event: Event) => startIfAccepted((event as CustomEvent<CookieChoice>).detail)
+    window.addEventListener(COOKIE_CHOICE_EVENT, onChoice)
+    return () => window.removeEventListener(COOKIE_CHOICE_EVENT, onChoice)
   }, [enableSiteTelemetry])
 
   return (
@@ -157,6 +167,7 @@ function App() {
                   <QueryProvider>
                     <ToastProvider>
                       <ScrollToTop />
+                      <CookieConsentBanner />
                       <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-300">
                         <Suspense fallback={<RouteLoadingFallback />}>
                           <Routes>
