@@ -1,0 +1,14 @@
+# Required production gates (risk-selected, no unconditional approval)
+1. Discovery: confirm legal entity, client ownership, data classes, APIs, authorization, SLAs, costs, unknowns. Resolve edition and licensing. Evidence: actual vendor terms/permissions, exact runtime build.
+2. Architecture: verify contract and dependency direction, transactional source outbox where applicable, durable ingress, provider idempotency/reconciliation, explicit state, shared budget, deadline, leases and provider rate limits. Evidence: code + overlapping independent connections and lost-response tests on real target database. SQLite lab does not meet this gate.
+3. Security: map pinned ASVS applicable IDs, API risks, SSDF, RFC 9700, CIS, SLSA; service identities, least scopes, authenticated webhooks, replay, secrets, egress allowlist, worker isolation, audit trail and approved retention. Validate data and authorization independently of AI. No PII in execution arguments/logs. Independent review for high risk.
+4. Runtime: real Windmill flow, exact version/edition, dependency lock, bounded workers/backpressure, source reconciliation, external heartbeat, redacted alert delivery and owner. Measure p95/p99 queue delay and business throughput under mixed load; failure injection, rate limit, shutdown, restore with writes disabled and reconcile before restart. No universal employee-count guarantee.
+5. AI only if approved: provider/model allowlist, data authorization, token/cost budget, held-out semantic evaluation, injection and tool permission tests. No unapproved fallback.
+6. Deployment: versioned source, runtime drift inspection, scoped sync preview, pending-version compatibility, backup and restore, rollback vs compensation, user-approved environment. Use Build EV-09 statuses. Required NOT TESTED/BLOCKED/FAIL prevents unconditional release.
+
+## Evidence state
+Lab only: test command and result in TEST_RESULTS.txt. Production gates above NOT TESTED/BLOCKED. Full standards mapping, real source-built Windmill compilation and complete canonical Build SDK integration are not performed. No live deployment authorized or attempted.
+
+
+## FS-QA-001 mandatory workflow verification
+Read `quality/FIKIRI_TESTING_STANDARD.md` and `AGENT_TESTING_ADDENDUM.md` for every workflow and SDK change. Preserve EV-01–EV-09 and the existing production gates. Use `quality/REQUIREMENT_TEST_MATRIX.csv` and `quality/TEST_EVIDENCE_TEMPLATE.md` or equivalent. Independently verify authoritative state, denied operations, duplicate/lost-response handling, retry budgets, recovery and cleanup; test real approved connectors, real Windmill workers and production-equivalent persistence before release. Simulated providers and SQLite lab checks are not live/production evidence. Define load/concurrency and recovery budgets before testing. Required FAIL/BLOCKED/NOT TESTED prevents production release. No automatic deployment, real customer side effects or credential exposure.

@@ -1,0 +1,3 @@
+# Reproduce this isolated laboratory run only. Not approved for deployment.
+# This version has known published security fixes in later releases.
+cryptography==46.0.4

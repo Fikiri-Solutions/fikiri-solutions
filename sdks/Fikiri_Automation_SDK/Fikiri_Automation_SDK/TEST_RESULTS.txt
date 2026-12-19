@@ -1,0 +1,50 @@
+..............                                                           [100%]
+14 passed in 0.24s
+lead unknown
+reminder verified
+watchdog {'lead-1': 'verified'}
+classification {'category': 'lead'}
+{
+  "lead_intake": {
+    "validation": "required",
+    "integration": "required",
+    "recovery": "required",
+    "execution_history": "required",
+    "notifications": "required",
+    "ledger": "required",
+    "idempotency": "required",
+    "watchdog": "required",
+    "external_monitor": "required",
+    "security_overlay": "conditional",
+    "ai": "not_applicable",
+    "approval": "not_applicable"
+  },
+  "reminder": {
+    "validation": "required",
+    "integration": "required",
+    "recovery": "required",
+    "execution_history": "required",
+    "notifications": "required",
+    "ledger": "required",
+    "idempotency": "required",
+    "watchdog": "required",
+    "external_monitor": "not_applicable",
+    "security_overlay": "not_applicable",
+    "ai": "not_applicable",
+    "approval": "not_applicable"
+  },
+  "email_classification": {
+    "validation": "required",
+    "integration": "required",
+    "recovery": "required",
+    "execution_history": "required",
+    "notifications": "required",
+    "ledger": "not_applicable",
+    "idempotency": "not_applicable",
+    "watchdog": "not_applicable",
+    "external_monitor": "not_applicable",
+    "security_overlay": "conditional",
+    "ai": "conditional",
+    "approval": "required"
+  }
+}

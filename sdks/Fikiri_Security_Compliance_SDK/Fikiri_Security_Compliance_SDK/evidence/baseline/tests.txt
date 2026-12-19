@@ -1,0 +1,39 @@
+test_all_methods (test_core.CoreTests.test_all_methods) ... ok
+test_bad_boolean (test_core.CoreTests.test_bad_boolean) ... ok
+test_boundary (test_core.CoreTests.test_boundary) ... ok
+test_build (test_core.CoreTests.test_build) ... ok
+test_conflict (test_core.CoreTests.test_conflict) ... ok
+test_conflicting_facts (test_core.CoreTests.test_conflicting_facts) ... ok
+test_duplicate (test_core.CoreTests.test_duplicate) ... ok
+test_false (test_core.CoreTests.test_false) ... ok
+test_false_with_failure (test_core.CoreTests.test_false_with_failure) ... ok
+test_future (test_core.CoreTests.test_future) ... ok
+test_inconclusive (test_core.CoreTests.test_inconclusive) ... ok
+test_json_duplicates (test_core.CoreTests.test_json_duplicates) ... ok
+test_json_nan (test_core.CoreTests.test_json_nan) ... ok
+test_json_size (test_core.CoreTests.test_json_size) ... ok
+test_legal (test_core.CoreTests.test_legal) ... ok
+test_legal_not_cleared_by_pass (test_core.CoreTests.test_legal_not_cleared_by_pass) ... ok
+test_method (test_core.CoreTests.test_method) ... ok
+test_missing (test_core.CoreTests.test_missing) ... ok
+test_missing_blob (test_core.CoreTests.test_missing_blob) ... ok
+test_naive_time (test_core.CoreTests.test_naive_time) ... ok
+test_no_approval (test_core.CoreTests.test_no_approval) ... ok
+test_no_blob_leak (test_core.CoreTests.test_no_blob_leak) ... ok
+test_pass (test_core.CoreTests.test_pass) ... ok
+test_permutation (test_core.CoreTests.test_permutation) ... ok
+test_production_rejected (test_core.CoreTests.test_production_rejected) ... ok
+test_registry_unique (test_core.CoreTests.test_registry_unique) ... ok
+test_stale (test_core.CoreTests.test_stale) ... ok
+test_stale_failure (test_core.CoreTests.test_stale_failure) ... ok
+test_system (test_core.CoreTests.test_system) ... ok
+test_tamper (test_core.CoreTests.test_tamper) ... ok
+test_tenant (test_core.CoreTests.test_tenant) ... ok
+test_unknown (test_core.CoreTests.test_unknown) ... ok
+test_unknown_control (test_core.CoreTests.test_unknown_control) ... ok
+test_unknown_fact (test_core.CoreTests.test_unknown_fact) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 0.004s
+
+OK

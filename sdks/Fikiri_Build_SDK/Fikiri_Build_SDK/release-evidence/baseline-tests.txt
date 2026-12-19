@@ -1,0 +1,10 @@
+test_default_intake_blocks (test_sdk_contracts.UtilityContracts.test_default_intake_blocks) ... ok
+test_intake_structural_positive_and_negative (test_sdk_contracts.UtilityContracts.test_intake_structural_positive_and_negative) ... ok
+test_legal_module_routing_and_approval (test_sdk_contracts.UtilityContracts.test_legal_module_routing_and_approval) ... ok
+test_scan_independent_fixture (test_sdk_contracts.UtilityContracts.test_scan_independent_fixture) ... ok
+test_scan_limit_and_invalid_root (test_sdk_contracts.UtilityContracts.test_scan_limit_and_invalid_root) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 7.618s
+
+OK

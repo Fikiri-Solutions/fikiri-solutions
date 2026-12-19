@@ -1,0 +1,15 @@
+# Automation SDK v0.2.0 — policy adoption and validation record
+## Source selection and changes
+Original supplied v0.1.0 archive contains 25 files. All retained: 19 byte-identical; six intentionally changed (AGENTS, README, production gates, existing EV standard, pyproject and package version). All executable business logic, original tests, Windmill reference adapter and examples unchanged; only package metadata version changed. Original TEST_RESULTS.txt retained as historical. Shared FS-QA-001 identical to Build SDK and linked through existing agent and release gates; added traceability template and supplemental lab tests. No new runtime dependency or infrastructure. The Build baseline EV text and Automation baseline EV text are byte-identical.
+## Verification
+- Original `python -m pytest -q`: 14 passed.
+- New runtime scenarios on original source `python -m pytest -q tests/test_hardened_lab.py -k 'not policy_reachable'`: 14 passed, 1 deliberately deselected (new policy check not applicable before adoption).
+- Updated `python -m pytest -q`: 29 passed (original 14 + 14 new functional parameterized cases + 1 policy check).
+- New tests reject six malformed IDs and four invalid attempt budgets, check zero side effects on rejected IDs, eight overlapping same-key submissions with independent ledger connections and exactly one verified remote record, 32 distinct synthetic operations through eight threads with independently specified exact database contents, stale lease fencing at expiration, and conflicting remote state preserved for review. Independent SQLite queries verify authoritative final data. These are local lab concurrency checks, not capacity benchmarks or tenant isolation proofs. All providers synthetic.
+- Existing production blockers preserved: real Windmill, real provider contracts/credentials, production database and multihost concurrency, external health/notification delivery, ingestion outbox, security and recovery/restore, live integration and workload budgets. NOT TESTED/BLOCKED as applicable; no unconditional production approval.
+- SEO remains separate (unresolved validation gates). No actual Windmill deployment or client upgrade.
+## Adoption
+Extract separately and follow AGENTS.md and docs/PRODUCTION_GATES.md. Use current Windmill runtime only after verifying compatibility and applicable gates. Existing local project customizations must be preserved. Run tests before adopting; no automatic install or deployment.
+
+## Environment and release scope
+Date: 2026-12-11. Python 3.13.5, Linux x86_64; pytest 9.0.2 for Automation. All tests are offline with temporary synthetic data. No live third-party requests, production load, client application changes, deployment, or credentials. This is an SDK consolidation and testing-policy adoption release, not a production certification. Coverage, mutation testing, live connectors, actual client integration, and production performance gates were not executed in this scope; apply FS-QA-001 before applicable production releases. Owner rollout approval pending.

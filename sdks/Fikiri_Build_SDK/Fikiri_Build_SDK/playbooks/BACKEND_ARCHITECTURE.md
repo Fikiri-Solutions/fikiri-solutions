@@ -1,0 +1,11 @@
+# Backend and data engineering
+- Define API contracts, schema validation, ownership and authorization per route. Choose REST, GraphQL or events based on requirements, not fashion.
+- Migrations: forward migration, backup, rollback/compensation, unique constraints, indexes, transaction boundaries, seed safety and idempotency.
+- Authentication: managed provider where appropriate, session expiry/revocation, MFA for privileged access, CSRF protection, least-privilege service identities.
+- Multi-tenancy: tenant-id isolation at query, storage, search, job, analytics and export boundaries; negative cross-tenant tests.
+- Async jobs: durable queue, retries with caps, dead-letter handling, idempotency keys, tracing and duplicate webhook delivery tests.
+- Files: type and size validation, signed upload/download URLs, private storage, malware scanning proportional to risk, lifecycle deletion and backup.
+- Integrations: verified API capabilities, rate limiting, webhook signatures, secrets rotation, provider-specific failure behavior; never claim unsupported integrations.
+- AI: explicit data-sharing boundaries, prompt injection defenses, tenant isolation, token budgets, human escalation, deterministic fallbacks and evaluations.
+- Security: threat model, secrets management, encryption, logs without sensitive payloads, dependency scans, OWASP ASVS controls proportionate to risk.
+- Testing: unit, integration, contract, permission, migration, backup restore, smoke, security and observability checks.
