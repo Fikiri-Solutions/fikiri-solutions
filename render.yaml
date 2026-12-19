@@ -14,6 +14,8 @@ services:
         value: gevent
       - key: FLASK_ENV
         value: production
+      - key: SENTRY_ENVIRONMENT
+        value: production
       - key: SECRET_KEY
         generateValue: true
       # Set in Render dashboard: Supabase Postgres URI (Session pooler or direct :5432), not SUPABASE_URL.
