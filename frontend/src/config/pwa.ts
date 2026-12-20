@@ -12,7 +12,7 @@ export const pwaConfig = VitePWA({
   includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.png'],
   // Do NOT use injectRegister: 'script' — that path never enables skipWaiting/clientsClaim
   // in vite-plugin-pwa, so new deploys sat in "waiting" and users kept stale UI.
-  // Registration happens from main.tsx via virtual:pwa-register.
+  // Registration happens in main.tsx with navigator.serviceWorker.register('/sw.js').
   injectRegister: false,
   strategies: 'generateSW',
   manifest: {

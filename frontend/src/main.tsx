@@ -86,10 +86,10 @@ if (import.meta.env.DEV || window.location.hostname === 'localhost' || window.lo
 } else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   // Check for a new SW on load. It activates silently; ApplyUpdateOnNavigate switches
   // to the new build on the next page change.
+  // Registered directly: virtual:pwa-register in autoUpdate mode reloads the page
+  // the moment an updated worker activates.
   watchForAppUpdates()
-  void import('virtual:pwa-register').then(({ registerSW }) => {
-    registerSW({ immediate: true })
-  })
+  void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {})
 }
 
 const stopSupabaseRefresh = registerSupabaseSessionRefresh()
