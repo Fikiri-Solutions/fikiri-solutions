@@ -163,7 +163,7 @@ def ensure_user_identities_table() -> None:
     db_optimizer.execute_query(
         """
         CREATE TABLE IF NOT EXISTS user_identities (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id BIGSERIAL PRIMARY KEY,
             user_id INTEGER NOT NULL,
             provider TEXT NOT NULL,
             provider_subject TEXT NOT NULL,
