@@ -23,13 +23,13 @@
     "axios": "^1.20.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^1.2.1",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.2",
     "lucide-react": "^0.263.1",
     "qrcode.react": "^4.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-helmet-async": "^2.0.5",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "^7.18.8",
     "recharts": "^3.2.0",
     "socket.io-client": "^4.8.3",
     "tailwind-merge": "^1.14.0",
@@ -108,7 +108,7 @@
   },
   "overrides": {
     "form-data": "4.0.6",
-    "ws": "8.21.0",
+    "ws": "8.23.4",
     "socket.io-parser": "4.2.7",
     "@types/three": {
       "fflate": "0.8.3"
