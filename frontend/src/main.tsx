@@ -8,6 +8,7 @@ import '@fontsource/source-serif-4/600.css'
 import '@fontsource/source-serif-4/700.css'
 import App from './App'
 import './index.css'
+import { watchForAppUpdates } from './lib/appUpdate'
 import { registerSupabaseSessionRefresh } from './utils/supabase/middleware'
 // import { initializeCacheInvalidation } from './utils/cacheInvalidation'
 
@@ -83,7 +84,9 @@ if (import.meta.env.DEV || window.location.hostname === 'localhost' || window.lo
     })
   }
 } else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  // Check for a new SW immediately on load and reload when it takes control.
+  // Check for a new SW on load. It activates silently; ApplyUpdateOnNavigate switches
+  // to the new build on the next page change.
+  watchForAppUpdates()
   void import('virtual:pwa-register').then(({ registerSW }) => {
     registerSW({ immediate: true })
   })

@@ -8,6 +8,7 @@ import { CustomizationProvider } from './contexts/CustomizationContext'
 import { ActivityProvider } from './contexts/ActivityContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { ScrollToTop } from './components/ScrollToTop'
+import { ApplyUpdateOnNavigate } from './components/ApplyUpdateOnNavigate'
 import { CookieConsentBanner } from './components/CookieConsentBanner'
 import { COOKIE_CHOICE_EVENT, getCookieChoice, type CookieChoice } from './lib/cookieConsent'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -171,6 +172,7 @@ function App() {
                   <QueryProvider>
                     <ToastProvider>
                       <ScrollToTop />
+                      <ApplyUpdateOnNavigate />
                       <CookieConsentBanner />
                       <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-300">
                         <Suspense fallback={<RouteLoadingFallback />}>
