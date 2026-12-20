@@ -21,12 +21,32 @@ export function getCookieChoice(): CookieChoice | null {
   }
 }
 
+/** Clarity (_clck, _clsk) and GA4 (_ga, _ga_<id>) cookies. */
+const ANALYTICS_COOKIE = /^(_clck|_clsk|_ga|_ga_[A-Za-z0-9]+)$/
+
+/** Removes analytics cookies left from an earlier Accept. They may be set on the host or a parent domain. */
+export function clearAnalyticsCookies(): void {
+  if (typeof document === 'undefined') return
+  const names = document.cookie
+    .split(';')
+    .map((part) => part.split('=')[0].trim())
+    .filter((name) => ANALYTICS_COOKIE.test(name))
+  const labels = window.location.hostname.split('.')
+  const domains = [''].concat(labels.slice(0, -1).map((_, i) => `; domain=.${labels.slice(i).join('.')}`))
+  for (const name of names) {
+    for (const domain of domains) {
+      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domain}`
+    }
+  }
+}
+
 export function setCookieChoice(choice: CookieChoice): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, choice)
   } catch {
     // Storage blocked: the banner will show again on the next visit, which is the safe default.
   }
+  if (choice === 'rejected') clearAnalyticsCookies()
   window.dispatchEvent(new CustomEvent<CookieChoice>(COOKIE_CHOICE_EVENT, { detail: choice }))
 }
 

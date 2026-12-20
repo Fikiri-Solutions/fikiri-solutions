@@ -30,6 +30,20 @@ describe('cookie consent', () => {
     window.removeEventListener(COOKIE_CHOICE_EVENT, onChoice)
   })
 
+  it('rejecting removes analytics cookies but keeps other cookies', () => {
+    document.cookie = '_ga=GA1.1.123; path=/'
+    document.cookie = '_ga_3W7RFSGXBN=GS1.1.456; path=/'
+    document.cookie = '_clck=abc; path=/'
+    document.cookie = '_clsk=def; path=/'
+    document.cookie = 'fikiri_session=keep; path=/'
+
+    setCookieChoice('rejected')
+
+    expect(document.cookie).not.toMatch(/(^|; )(_ga|_ga_3W7RFSGXBN|_clck|_clsk)=/)
+    expect(document.cookie).toContain('fikiri_session=keep')
+    document.cookie = 'fikiri_session=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+  })
+
   it('ignores unknown stored values', () => {
     window.localStorage.setItem('fikiri_cookie_consent_v1', 'maybe')
     expect(getCookieChoice()).toBeNull()
