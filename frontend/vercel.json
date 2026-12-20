@@ -83,7 +83,16 @@
       ]
     },
     {
-      "source": "/work/(index\\.html)?",
+      "source": "/work/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/work/index.html",
       "headers": [
         {
           "key": "Cache-Control",
