@@ -140,13 +140,16 @@ function App() {
     return import.meta.env.VITE_ENABLE_ANALYTICS === 'true'
   }, [])
 
-  // Microsoft Clarity loads only after the visitor accepts cookies (banner in CookieConsentBanner).
+  // Microsoft Clarity and Google Analytics load only after the visitor accepts cookies (banner in CookieConsentBanner).
   useEffect(() => {
     if (!enableSiteTelemetry) return
     const startIfAccepted = (choice: CookieChoice | null) => {
       if (choice !== 'accepted') return
       void import('./lib/microsoftClarity').then(({ initMicrosoftClarity }) => {
         initMicrosoftClarity()
+      })
+      void import('./lib/googleAnalytics').then(({ initGoogleAnalytics }) => {
+        initGoogleAnalytics()
       })
     }
     startIfAccepted(getCookieChoice())

@@ -7,10 +7,11 @@ import {
   setCookieChoice,
   type CookieChoice,
 } from '../lib/cookieConsent'
+import { isGoogleAnalyticsStarted } from '../lib/googleAnalytics'
 import { isMicrosoftClarityStarted } from '../lib/microsoftClarity'
 
 /**
- * Asks before optional analytics (Microsoft Clarity session replay) runs.
+ * Asks before optional analytics (Microsoft Clarity session replay, Google Analytics) runs.
  * Accept and Reject have equal weight. Essential sign-in cookies are not affected.
  */
 export function CookieConsentBanner() {
@@ -25,8 +26,9 @@ export function CookieConsentBanner() {
   if (!visible) return null
 
   const choose = (choice: CookieChoice) => {
-    // Clarity cannot be unloaded in-page. If it already ran this visit, reload so it stops.
-    const needsReload = choice === 'rejected' && isMicrosoftClarityStarted()
+    // Clarity and GA cannot be unloaded in-page. If either already ran this visit, reload so it stops.
+    const needsReload =
+      choice === 'rejected' && (isMicrosoftClarityStarted() || isGoogleAnalyticsStarted())
     setCookieChoice(choice)
     setVisible(false)
     if (needsReload) window.location.reload()
@@ -39,8 +41,8 @@ export function CookieConsentBanner() {
     >
       <div className="mx-auto flex max-w-4xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm leading-relaxed text-gray-300">
-          We use Microsoft Clarity to record anonymous session replays and heatmaps and improve the site. It
-          loads only if you accept. Essential sign-in cookies are used either way. See our{' '}
+          We use Microsoft Clarity (session replays and heatmaps) and Google Analytics (usage statistics) to
+          improve the site. They load only if you accept. Essential sign-in cookies are used either way. See our{' '}
           <Link to="/privacy" className="text-brand-primary underline hover:text-white">
             Privacy Policy
           </Link>

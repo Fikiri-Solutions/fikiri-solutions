@@ -1,5 +1,5 @@
 /**
- * Cookie consent for optional analytics/session replay (Microsoft Clarity).
+ * Cookie consent for optional analytics/session replay (Microsoft Clarity, Google Analytics).
  * Stores only the visitor's choice (accepted | rejected) in localStorage. No tokens or personal data.
  */
 
