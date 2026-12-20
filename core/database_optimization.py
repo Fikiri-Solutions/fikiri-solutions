@@ -2454,6 +2454,13 @@ class DatabaseOptimizer:
                 except Exception as pool_error:
                     logger.debug("Failed to return PostgreSQL connection to pool: %s", pool_error)
             elif conn and self.db_type != "postgresql":
+                # close() alone leaves the write lock held while a failed statement is still
+                # referenced (e.g. by a logged traceback), so other writers wait out busy_timeout.
+                try:
+                    if conn.in_transaction:
+                        conn.rollback()
+                except Exception as rollback_error:
+                    logger.debug("SQLite rollback on release failed: %s", rollback_error)
                 try:
                     conn.close()
                 except Exception as close_error:

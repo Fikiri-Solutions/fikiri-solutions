@@ -166,3 +166,37 @@ def test_clear_admin_audit_for_tests_soft_fails_on_persistent_lock(monkeypatch):
     monkeypatch.setattr(admin_audit.db_optimizer, "execute_query", _always_locked)
     admin_audit.clear_admin_audit_for_tests()  # must not raise
     assert admin_audit._TABLE_READY is False
+
+
+def test_get_connection_releases_write_lock_after_failed_write(tmp_path):
+    """A failed write whose cursor outlives the block must not keep other writers waiting."""
+    import time
+
+    from core.database_optimization import DatabaseOptimizer
+
+    opt = DatabaseOptimizer.__new__(DatabaseOptimizer)
+    opt.db_type = "sqlite"
+    opt.connection_pool = None
+    opt.db_path = str(tmp_path / "lock.db")
+
+    with opt.get_connection() as conn:
+        conn.execute("CREATE TABLE users (id INTEGER PRIMARY KEY)")
+        conn.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users (id))")
+        conn.commit()
+
+    kept = []
+    with pytest.raises(sqlite3.IntegrityError):
+        with opt.get_connection() as conn:
+            cursor = conn.cursor()
+            kept.append(cursor)
+            cursor.execute("INSERT INTO events (user_id) VALUES (999)")
+
+    started = time.time()
+    writer = sqlite3.connect(opt.db_path, timeout=2)
+    try:
+        writer.execute("INSERT INTO users (id) VALUES (NULL)")
+        writer.commit()
+    finally:
+        writer.close()
+    assert time.time() - started < 1.0
+    assert kept
