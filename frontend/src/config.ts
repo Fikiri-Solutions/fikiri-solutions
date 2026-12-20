@@ -50,7 +50,7 @@ export const config = {
       }
     }
     // Otherwise use production backend
-    return 'https://fikirisolutions.onrender.com/api';
+    return 'https://api.fikirisolutions.com/api';
   })(),
   
   // Domain Configuration
