@@ -194,8 +194,10 @@ def _post_slack(webhook: str, payload: Dict[str, Any], title: str) -> bool:
 
         response = requests.post(webhook, json=payload, timeout=10)
         response.raise_for_status()
-        logger.info("Lead Slack notification sent: %s", title[:120])
+        logger.info("Lead Slack notification sent")
         return True
     except Exception as e:
-        logger.error("Lead Slack notification failed: %s", e)
+        # The exception text can include the webhook URL, which is a secret.
+        status = getattr(getattr(e, "response", None), "status_code", None)
+        logger.error("Lead Slack notification failed: %s status=%s", type(e).__name__, status)
         return False

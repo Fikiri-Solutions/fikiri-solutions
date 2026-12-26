@@ -589,3 +589,88 @@ def test_failed_alert_does_not_fail_the_intake(client, monkeypatch):
     assert resp.status_code == 202
     assert email.call_count == 1
     assert get_lead_contact("fikiri", "kim@example.com")["email"] == "kim@example.com"
+
+
+def test_alert_subject_is_one_line(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ), patch("core.contact_api._send_contact_email", return_value=True) as email:
+        _post(
+            client,
+            "lead-intake",
+            {
+                "trigger_id": "trig_lead_subject",
+                "lead": {"email": "lee@example.com", "name": "Lee\r\nBcc: x@example.com" + "y" * 300},
+            },
+        )
+    subject = email.call_args.args[1]
+    assert "\n" not in subject and "\r" not in subject
+    assert len(subject) <= 150
+
+
+def test_retry_after_windmill_reject_does_not_alert_twice(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    body = {"trigger_id": "trig_lead_retry", "lead": {"email": "ray@example.com"}}
+    reject = WindmillClientError("rejected", status_code=400, error_code="WINDMILL_HTTP_ERROR")
+    with patch("core.automation_intake_trigger.run_flow", side_effect=[reject, _RUN_OK]), patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ) as slack, patch("core.contact_api._send_contact_email", return_value=True) as email:
+        assert _post(client, "lead-intake", body).status_code == 502
+        assert _post(client, "lead-intake", body).status_code == 202
+    assert slack.call_count == 1
+    assert email.call_count == 1
+
+
+def test_alert_email_builds_through_real_smtp_path(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    monkeypatch.delenv("SENDGRID_API_KEY", raising=False)
+    monkeypatch.setenv("SMTP_SERVER", "smtp.invalid")
+    monkeypatch.delenv("SMTP_USERNAME", raising=False)
+    monkeypatch.delenv("SMTP_PASSWORD", raising=False)
+    _mock_key(monkeypatch)
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ), patch("smtplib.SMTP") as smtp:
+        _post(
+            client,
+            "lead-intake",
+            {
+                "trigger_id": "trig_lead_real_smtp",
+                "lead": {"email": "lou@example.com", "name": "Lou\nBcc: x@example.com"},
+            },
+        )
+    assert smtp.call_args.kwargs["timeout"] == 10
+    sendmail = smtp.return_value.__enter__.return_value.sendmail
+    assert sendmail.call_count == 1
+    assert sendmail.call_args.args[1] == ["info@fikirisolutions.com"]
+    assert "Subject: New lead: Lou Bcc: x@example.com" in sendmail.call_args.args[2]
+
+
+def test_slack_failure_log_omits_webhook_url(caplog):
+    import requests
+
+    from core.lead_form_notifications import _post_slack
+
+    secret = "https://hooks.slack.com/services/T000/B000/not-a-real-secret"
+    with patch("requests.post", side_effect=requests.ConnectionError(f"cannot reach {secret}")):
+        assert _post_slack(secret, {"text": "x"}, "New lead: Pat") is False
+    assert "not-a-real-secret" not in caplog.text
+    assert "Pat" not in caplog.text
+
+
+def test_alert_builder_error_does_not_fail_the_intake(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
+        "core.automation_intake_trigger._owner_alert", side_effect=RuntimeError("boom")
+    ):
+        resp = _post(
+            client,
+            "lead-intake",
+            {"trigger_id": "trig_lead_builder_fail", "lead": {"email": "max@example.com"}},
+        )
+    assert resp.status_code == 202
+    assert resp.get_json()["status"] == "completed"

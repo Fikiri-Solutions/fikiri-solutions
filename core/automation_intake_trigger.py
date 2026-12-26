@@ -426,30 +426,38 @@ def _send_owner_email(subject: str, body: str) -> None:
 
 def _notify_owner(source: str, payload: Dict[str, Any], state: Dict[str, Any]) -> None:
     """Slack plus the business inbox. Never raises: the intake is already saved."""
-    alert = _owner_alert(source, payload, state)
-    if alert is None:
-        return
-    title, details = alert
-    details["tenant"] = payload["tenant_id"]
-    details["trigger_id"] = payload["trigger_id"]
-    rows = [
-        (key.replace("_", " ").capitalize(), str(value))
-        for key, value in details.items()
-        if value not in (None, "")
-    ]
+    try:
+        alert = _owner_alert(source, payload, state)
+        if alert is None:
+            return
+        title, details = alert
+        # Visitor text in the subject: a line break makes the mail library reject the header.
+        title = " ".join(title.split())[:150]
+        details["tenant"] = payload["tenant_id"]
+        details["trigger_id"] = payload["trigger_id"]
+        rows = [
+            (key.replace("_", " ").capitalize(), str(value))
+            for key, value in details.items()
+            if value not in (None, "")
+        ]
 
-    from core.lead_form_notifications import (
-        _is_test_mode,
-        lead_dedupe_key,
-        send_lead_slack_notification,
-    )
+        from core.lead_form_notifications import (
+            _is_test_mode,
+            lead_dedupe_key,
+            send_lead_slack_notification,
+        )
+    except Exception as exc:
+        logger.error("automation_intake_owner_alert_failed: %s", exc)
+        return
 
     try:
         send_lead_slack_notification(
             title=title,
             text="Received through the automation intake API.",
             fields=[{"title": label, "value": value, "short": True} for label, value in rows],
-            dedupe_key=lead_dedupe_key(source, payload["tenant_id"], payload["trigger_id"]),
+            dedupe_key=lead_dedupe_key(
+                source, payload["tenant_id"], _payload_hash({"t": payload["trigger_id"]})
+            ),
         )
     except Exception as exc:
         logger.error("automation_intake_owner_slack_failed: %s", exc)
@@ -527,6 +535,7 @@ def _dispatch(
         request_hash=request_hash,
         principal=principal,
     )
+    already_alerted = False
     if dup is not None:
         existing = _select_receipt(source, payload["trigger_id"])
         if (
@@ -536,6 +545,8 @@ def _dispatch(
             and _attempt_count(source, payload["trigger_id"]) < MAX_PROVEN_ATTEMPTS
             and _reclaim_failed_receipt(source, payload["trigger_id"], request_hash)
         ):
+            # Only a failed save stops before the owner alert.
+            already_alerted = existing.get("error_code") != "PERSIST_FAILED"
             receipt = _select_receipt(source, payload["trigger_id"])
             dup = None
         else:
@@ -557,7 +568,8 @@ def _dispatch(
                 "correlation_id": payload["correlation_id"],
             },
         )
-    _notify_owner(source, payload, state)
+    if not already_alerted:
+        _notify_owner(source, payload, state)
 
     try:
         run = run_flow(

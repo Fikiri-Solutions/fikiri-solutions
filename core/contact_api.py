@@ -93,7 +93,7 @@ def _send_via_smtp(to_email: str, subject: str, body: str) -> bool:
         smtp_port = int(os.getenv("SMTP_PORT", "587"))
         smtp_user = os.getenv("SMTP_USERNAME")
         smtp_pass = os.getenv("SMTP_PASSWORD")
-        with smtplib.SMTP(smtp_server, smtp_port) as s:
+        with smtplib.SMTP(smtp_server, smtp_port, timeout=10) as s:
             if smtp_user and smtp_pass:
                 s.starttls()
                 s.login(smtp_user, smtp_pass)
