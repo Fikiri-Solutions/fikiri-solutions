@@ -1,0 +1,14 @@
+summary: Apply one synthetic intake event
+description: ''
+lock: '!inline f/interactive_intake/handle_event.script.lock'
+kind: script
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  properties:
+    event:
+      type: ''
+      description: ''
+      default: null
+  required:
+    - event

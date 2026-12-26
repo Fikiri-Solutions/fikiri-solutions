@@ -29,3 +29,6 @@ Read `quality/FIKIRI_TESTING_STANDARD.md` and `AGENT_TESTING_ADDENDUM.md` for ev
 
 ## v0.2.0 hardened validation candidate
 Existing library implementation preserved, FS-QA-001 integrated into agent and production gates. Expanded SQLite laboratory checks validate state and concurrent operations, not real provider/Windmill production readiness. See `release-evidence/CONSOLIDATION.md`. SEO remains separate and unapproved for integration.
+
+## Durable interactive intake candidate
+Working-tree laboratory addition; package version remains `0.2.0` until a release candidate is approved. `intake_store.py` and `intake_recovery.py` persist incomplete inquiries, request only approved missing fields, correlate replies by client and pending request identity, and continue without sending messages. Technical retries stay in `recovery.py`. The original `{record_id, category}` contract is unchanged. Research provenance: `research/INTERACTIVE_INTAKE.md`. Production PostgreSQL persistence, application auth, live Windmill deployment, and outbound delivery remain gated.

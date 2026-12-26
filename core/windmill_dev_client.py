@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import socket
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -30,6 +31,19 @@ def _env(name: str, default: str = "") -> str:
 
 def windmill_trigger_enabled() -> bool:
     return _env("FIKIRI_WINDMILL_TRIGGER_ENABLED").lower() in ("1", "true", "yes", "on")
+
+
+def interactive_intake_trigger_enabled() -> bool:
+    return _env("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED").lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+
+
+def lead_intake_trigger_enabled() -> bool:
+    return _env("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED").lower() in ("1", "true", "yes", "on")
 
 
 @dataclass(frozen=True)
@@ -111,9 +125,20 @@ def _post_json(
             error_code="WINDMILL_HTTP_ERROR",
         ) from exc
     except urllib.error.URLError as exc:
+        reason = exc.reason
+        if isinstance(reason, (TimeoutError, socket.timeout)):
+            raise WindmillClientError(
+                "Windmill request timed out",
+                error_code="WINDMILL_TIMEOUT",
+            ) from exc
         raise WindmillClientError(
-            f"Windmill unreachable: {exc.reason}",
+            f"Windmill unreachable: {reason}",
             error_code="WINDMILL_UNREACHABLE",
+        ) from exc
+    except (TimeoutError, socket.timeout) as exc:
+        raise WindmillClientError(
+            "Windmill request timed out",
+            error_code="WINDMILL_TIMEOUT",
         ) from exc
 
 
@@ -197,6 +222,88 @@ def run_script(
     return {
         "workspace": cfg.workspace,
         "script_path": cfg.script_path,
+        "wait": False,
+        "http_status": status,
+        "job_id": job_id,
+    }
+
+
+def run_flow(
+    args: Dict[str, Any],
+    *,
+    flow_path: str,
+    config: Optional[WindmillDevConfig] = None,
+    wait: bool = False,
+) -> Dict[str, Any]:
+    """Enqueue or wait for a Windmill flow. Does not change normalize-leads script runs."""
+    cfg = config or WindmillDevConfig.from_env()
+    if not cfg.token:
+        raise WindmillClientError(
+            "WINDMILL_DEV_TOKEN is not configured",
+            error_code="WINDMILL_TOKEN_MISSING",
+        )
+    if not cfg.workspace or not flow_path:
+        raise WindmillClientError(
+            "Windmill workspace/flow path not configured",
+            error_code="WINDMILL_CONFIG_INVALID",
+        )
+
+    path_seg = _script_path_url_segment(flow_path.lstrip("/"))
+    if wait:
+        url = (
+            f"{cfg.base_url}/api/w/{quote(cfg.workspace, safe='')}"
+            f"/jobs/run_wait_result/f/{path_seg}"
+        )
+        timeout = cfg.wait_timeout_s
+    else:
+        url = (
+            f"{cfg.base_url}/api/w/{quote(cfg.workspace, safe='')}"
+            f"/jobs/run/f/{path_seg}"
+        )
+        timeout = cfg.timeout_s
+
+    logger.info(
+        "windmill_run_flow workspace=%s flow=%s wait=%s",
+        cfg.workspace,
+        flow_path,
+        wait,
+        extra={
+            "event": "automation.windmill.run",
+            "service": "automation",
+            "workspace": cfg.workspace,
+            "script_path": flow_path,
+            "wait": wait,
+        },
+    )
+
+    status, body = _post_json(url, token=cfg.token, body=args, timeout_s=timeout)
+    if wait:
+        try:
+            result = json.loads(body) if body else None
+        except json.JSONDecodeError as exc:
+            raise WindmillClientError(
+                "Windmill wait result was not JSON",
+                status_code=status,
+                error_code="WINDMILL_BAD_RESULT",
+            ) from exc
+        return {
+            "workspace": cfg.workspace,
+            "script_path": flow_path,
+            "wait": True,
+            "http_status": status,
+            "result": result,
+        }
+
+    job_id = (body or "").strip().strip('"')
+    if not job_id:
+        raise WindmillClientError(
+            "Windmill run returned empty job id",
+            status_code=status,
+            error_code="WINDMILL_EMPTY_JOB_ID",
+        )
+    return {
+        "workspace": cfg.workspace,
+        "script_path": flow_path,
         "wait": False,
         "http_status": status,
         "job_id": job_id,

@@ -1,0 +1,25 @@
+summary: Create or update a synthetic CRM contact
+description: ''
+lock: '!inline f/lead_management/upsert_synthetic_crm.script.lock'
+kind: script
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  properties:
+    client_id:
+      type: ''
+      description: ''
+      default: null
+    duplicate:
+      type: boolean
+      description: ''
+      default: false
+    lead:
+      type: ''
+      description: ''
+      default: null
+    matched_contact:
+      type: ''
+      description: ''
+      default: null
+  required: []

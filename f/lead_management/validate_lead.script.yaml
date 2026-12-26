@@ -1,0 +1,13 @@
+summary: Validate and normalize one lead
+description: ''
+lock: '!inline f/lead_management/validate_lead.script.lock'
+kind: script
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  properties:
+    lead:
+      type: ''
+      description: ''
+      default: null
+  required: []

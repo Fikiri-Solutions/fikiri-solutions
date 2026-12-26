@@ -1,0 +1,26 @@
+summary: Synthetic durable interactive intake
+description: Isolated laboratory workflow. Outbound messages, triggers, and
+  schedules stay disabled.
+value:
+  modules:
+    - id: handle_event
+      summary: Apply one synthetic intake event
+      value:
+        type: script
+        input_transforms:
+          event:
+            type: javascript
+            expr: flow_input.event
+        path: f/interactive_intake/handle_event
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  order:
+    - event
+  properties:
+    event:
+      type: object
+      description: Synthetic intake event
+      default: {}
+  required:
+    - event

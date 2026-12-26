@@ -1,0 +1,13 @@
+summary: Acknowledgment stub; external messages disabled
+description: ''
+lock: '!inline f/lead_management/send_acknowledgment.script.lock'
+kind: script
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  properties:
+    lead:
+      type: ''
+      description: ''
+      default: null
+  required: []

@@ -50,6 +50,19 @@ type SyncInboxItem = {
   dossier_path?: string | null
 }
 
+type AutomationReceiptItem = {
+  id: number
+  source: string
+  event_id: string
+  event_type?: string | null
+  tenant_id?: string | null
+  correlation_id?: string | null
+  status?: string
+  error_code?: string | null
+  attempt_count?: number | null
+  received_at?: string | null
+}
+
 function boolLabel(value: boolean | null | undefined): string {
   if (value == null) return '—'
   return value ? 'Yes' : 'No'
@@ -81,6 +94,10 @@ export function AdminDashboard() {
   const [syncInbox, setSyncInbox] = useState<SyncInboxItem[]>([])
   const [syncInboxTotal, setSyncInboxTotal] = useState(0)
   const [syncInboxError, setSyncInboxError] = useState<string | null>(null)
+  const [receipts, setReceipts] = useState<AutomationReceiptItem[]>([])
+  const [receiptsTotal, setReceiptsTotal] = useState(0)
+  const [receiptsError, setReceiptsError] = useState<string | null>(null)
+  const [receiptsLoading, setReceiptsLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
@@ -114,6 +131,24 @@ export function AdminDashboard() {
         setSyncInbox([])
         setSyncInboxTotal(0)
         setSyncInboxError(err instanceof Error ? err.message : 'Failed to load sync inbox')
+      })
+
+    void apiClient
+      .listAutomationReceipts({ status: 'unknown', limit: 20, offset: 0 })
+      .then((result) => {
+        if (cancelled) return
+        setReceipts((result.items || []) as AutomationReceiptItem[])
+        setReceiptsTotal(typeof result.total === 'number' ? result.total : 0)
+        setReceiptsError(result.available ? null : result.reason || 'Unavailable')
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        setReceipts([])
+        setReceiptsTotal(0)
+        setReceiptsError(err instanceof Error ? err.message : 'Failed to load automation dispatches')
+      })
+      .finally(() => {
+        if (!cancelled) setReceiptsLoading(false)
       })
 
     return () => {
@@ -408,6 +443,62 @@ export function AdminDashboard() {
             {syncInboxTotal > syncInbox.length ? (
               <p className="mt-2 text-xs text-zinc-500">
                 Showing {syncInbox.length} of {syncInboxTotal}. Open tenant dossiers for the rest.
+              </p>
+            ) : null}
+          </AdminPanel>
+
+          <AdminPanel
+            id="automation-unknown"
+            title="Automation dispatches needing review"
+            headingAs="h2"
+            description="Windmill dispatches with an unknown outcome. These are never retried automatically; confirm in Windmill before re-sending."
+          >
+            {receiptsLoading ? <p className="text-sm text-zinc-500">Loading…</p> : null}
+            {!receiptsLoading && receiptsError ? (
+              <p className="text-sm text-zinc-500">{receiptsError}</p>
+            ) : null}
+            {!receiptsLoading && !receiptsError && receipts.length === 0 ? (
+              <p className="text-sm text-zinc-500">No dispatches with an unknown outcome.</p>
+            ) : null}
+            {receipts.length > 0 ? (
+              <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+                <table className="min-w-full text-sm">
+                  <thead className="border-b border-zinc-100 bg-zinc-50 text-left text-xs font-medium uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950">
+                    <tr>
+                      <th className="px-3 py-2">Tenant</th>
+                      <th className="px-3 py-2">Source</th>
+                      <th className="px-3 py-2">Event</th>
+                      <th className="px-3 py-2">Attempts</th>
+                      <th className="px-3 py-2">Received</th>
+                      <th className="px-3 py-2">Error</th>
+                      <th className="px-3 py-2">Correlation</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {receipts.map((row) => (
+                      <tr key={row.id} className="border-t border-zinc-100 dark:border-zinc-800">
+                        <td className="max-w-[10rem] break-words px-3 py-2">{row.tenant_id || '—'}</td>
+                        <td className="px-3 py-2">{row.source}</td>
+                        <td className="max-w-[12rem] break-all px-3 py-2 font-mono text-xs">{row.event_id}</td>
+                        <td className="px-3 py-2">{row.attempt_count ?? '—'}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-zinc-600 dark:text-zinc-300">
+                          {row.received_at || '—'}
+                        </td>
+                        <td className="max-w-[12rem] break-words px-3 py-2 text-zinc-600 dark:text-zinc-300">
+                          {row.error_code || '—'}
+                        </td>
+                        <td className="max-w-[12rem] break-all px-3 py-2 font-mono text-xs">
+                          {row.correlation_id || '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+            {receiptsTotal > receipts.length ? (
+              <p className="mt-2 text-xs text-zinc-500">
+                Showing {receipts.length} of {receiptsTotal}.
               </p>
             ) : null}
           </AdminPanel>

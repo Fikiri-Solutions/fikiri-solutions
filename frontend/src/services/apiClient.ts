@@ -2401,6 +2401,23 @@ class ApiClient {
     return response.data?.data ?? response.data
   }
 
+  async listAutomationReceipts(params?: {
+    status?: string
+    limit?: number
+    offset?: number
+  }): Promise<{
+    available: boolean
+    items: Array<Record<string, any>>
+    total: number
+    limit: number
+    offset: number
+    statuses?: string[]
+    reason?: string
+  }> {
+    const response = await this.client.get('/admin/platform/automation-receipts', { params })
+    return response.data?.data ?? response.data
+  }
+
   async suspendAdminTenant(tenantId: number, payload: { confirm: string }): Promise<{
     tenant_id: number
     is_active: boolean

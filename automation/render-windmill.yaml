@@ -1,0 +1,59 @@
+# Production Windmill CE for Fikiri automations.
+# Sync as its own Render Blueprint (file path automation/render-windmill.yaml); render.yaml is unchanged.
+# Region matches the fikirisolutions API service so Flask can reach Windmill on the private network.
+# Image is pinned to the version the local lab runs (automation/docker-compose.automation-dev.yml).
+# First boot creates the default admin@windmill.dev account: replace it before anything else.
+
+databases:
+  - name: fikiri-windmill-db
+    plan: basic-1gb
+    region: virginia
+    databaseName: windmill
+    user: windmill
+    postgresMajorVersion: "16"
+    ipAllowList: []
+
+services:
+  - type: web
+    name: fikiri-windmill
+    runtime: image
+    image:
+      url: ghcr.io/windmill-labs/windmill:1.775.2
+    plan: starter
+    region: virginia
+    healthCheckPath: /api/version
+    envVars:
+      - key: MODE
+        value: server
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fikiri-windmill-db
+          property: connectionString
+      - key: BASE_URL
+        sync: false
+
+  - type: worker
+    name: fikiri-windmill-worker
+    runtime: image
+    image:
+      url: ghcr.io/windmill-labs/windmill:1.775.2
+    plan: standard
+    region: virginia
+    disk:
+      name: fikiri-automation-lab
+      mountPath: /var/fikiri/automation_lab
+      sizeGB: 1
+    envVars:
+      - key: MODE
+        value: worker
+      - key: WORKER_GROUP
+        value: default
+      # The intake and lead flows keep their SQLite stores here; same path as the local lab volume.
+      - key: FIKIRI_AUTOMATION_LAB_DIR
+        value: /var/fikiri/automation_lab
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fikiri-windmill-db
+          property: connectionString

@@ -1,0 +1,158 @@
+summary: Synthetic lead intake
+description: Validate, dedupe, synthetic CRM upsert, qualify, and log. External
+  messages and schedules stay disabled.
+value:
+  modules:
+    - id: validate_lead
+      summary: Validate lead
+      value:
+        type: script
+        input_transforms:
+          lead:
+            type: javascript
+            expr: flow_input.lead
+        path: f/lead_management/validate_lead
+      stop_after_if:
+        expr: result.ok === false
+        skip_if_stopped: false
+    - id: detect_duplicate
+      summary: Detect duplicate
+      value:
+        type: script
+        input_transforms:
+          client_id:
+            type: javascript
+            expr: flow_input.client_id
+          existing_contacts:
+            type: javascript
+            expr: flow_input.existing_contacts
+          lead:
+            type: javascript
+            expr: results.validate_lead.lead
+        path: f/lead_management/detect_duplicate
+    - id: upsert_synthetic_crm
+      summary: Synthetic CRM upsert
+      value:
+        type: script
+        input_transforms:
+          client_id:
+            type: javascript
+            expr: flow_input.client_id
+          duplicate:
+            type: javascript
+            expr: results.detect_duplicate.duplicate
+          lead:
+            type: javascript
+            expr: results.validate_lead.lead
+          matched_contact:
+            type: javascript
+            expr: results.detect_duplicate.matched_contact
+        path: f/lead_management/upsert_synthetic_crm
+    - id: qualify_lead
+      summary: Qualify lead
+      value:
+        type: script
+        input_transforms:
+          lead:
+            type: javascript
+            expr: results.validate_lead.lead
+        path: f/lead_management/qualify_lead
+    - id: send_acknowledgment
+      summary: Acknowledgment disabled
+      value:
+        type: script
+        input_transforms:
+          lead:
+            type: javascript
+            expr: results.validate_lead.lead
+        path: f/lead_management/send_acknowledgment
+    - id: notify_owner
+      summary: Owner alert disabled
+      value:
+        type: script
+        input_transforms:
+          lead:
+            type: javascript
+            expr: results.validate_lead.lead
+          qualification_status:
+            type: javascript
+            expr: results.qualify_lead.status
+        path: f/lead_management/notify_owner
+    - id: schedule_followup
+      summary: Follow-up disabled
+      value:
+        type: script
+        input_transforms:
+          lead:
+            type: javascript
+            expr: results.validate_lead.lead
+          qualification_status:
+            type: javascript
+            expr: results.qualify_lead.status
+        path: f/lead_management/schedule_followup
+    - id: record_outcome
+      summary: Record outcome
+      value:
+        type: script
+        input_transforms:
+          acknowledgment:
+            type: javascript
+            expr: results.send_acknowledgment
+          crm:
+            type: javascript
+            expr: results.upsert_synthetic_crm
+          duplicate:
+            type: javascript
+            expr: results.detect_duplicate
+          followup:
+            type: javascript
+            expr: results.schedule_followup
+          owner_notification:
+            type: javascript
+            expr: results.notify_owner
+          qualification:
+            type: javascript
+            expr: results.qualify_lead
+          validation:
+            type: javascript
+            expr: results.validate_lead
+        path: f/lead_management/record_outcome
+  groups:
+    - summary: Intake checks
+      end_id: detect_duplicate
+      start_id: validate_lead
+    - summary: Store and qualify
+      end_id: qualify_lead
+      start_id: upsert_synthetic_crm
+    - summary: Disabled outbound steps
+      end_id: schedule_followup
+      start_id: send_acknowledgment
+    - summary: Outcome
+      end_id: record_outcome
+      start_id: record_outcome
+  same_worker: false
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  order:
+    - lead
+    - client_id
+    - existing_contacts
+  properties:
+    lead:
+      type: object
+      description: Synthetic lead payload
+      default: {}
+    client_id:
+      type: string
+      description: Trusted tenant identity for CRM isolation
+      default: ""
+    existing_contacts:
+      type: array
+      description: Synthetic CRM contacts already stored
+      default: []
+      items:
+        type: object
+  required:
+    - lead
+    - client_id

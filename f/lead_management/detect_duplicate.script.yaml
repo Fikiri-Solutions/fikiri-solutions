@@ -1,0 +1,21 @@
+summary: Detect duplicate lead against synthetic contacts
+description: ''
+lock: '!inline f/lead_management/detect_duplicate.script.lock'
+kind: script
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  properties:
+    client_id:
+      type: ''
+      description: ''
+      default: null
+    existing_contacts:
+      type: ''
+      description: ''
+      default: null
+    lead:
+      type: ''
+      description: ''
+      default: null
+  required: []

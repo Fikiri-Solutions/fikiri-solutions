@@ -59,6 +59,7 @@ ALLOWED_TOP_LEVEL = frozenset(
 STATUS_PROCESSING = "processing"
 STATUS_COMPLETED = "completed"
 STATUS_FAILED = "failed"
+STATUS_UNKNOWN = "unknown"
 
 # Rate-limit permanent audits for authenticated insufficient-scope denials.
 _SCOPE_DENY_AUDIT_WINDOW_S = 60.0
@@ -72,6 +73,7 @@ class IngressPrincipal:
     api_key_id: int
     key_prefix: str
     scopes: List[str]
+    tenant_id: Optional[str] = None
 
 
 @dataclass
@@ -101,6 +103,17 @@ def apply_automation_event_receipts_migration_for_tests() -> None:
     for stmt in statements:
         if stmt:
             db_optimizer.execute_query(stmt, fetch=False)
+    _ensure_receipt_attempt_count()
+
+
+def _ensure_receipt_attempt_count() -> None:
+    try:
+        db_optimizer.execute_query(
+            "ALTER TABLE automation_event_receipts ADD COLUMN attempt_count INTEGER NOT NULL DEFAULT 1",
+            fetch=False,
+        )
+    except Exception:
+        pass
 
 
 def receipts_table_ready() -> bool:
@@ -118,6 +131,52 @@ def clear_automation_receipts_for_tests() -> None:
     except Exception:
         pass
     _scope_deny_audit_hits.clear()
+
+
+REVIEWABLE_STATUSES = (STATUS_UNKNOWN, STATUS_FAILED, STATUS_PROCESSING, STATUS_COMPLETED)
+
+
+def list_automation_receipts(
+    statuses: List[str], *, limit: int = 50, offset: int = 0
+) -> Dict[str, Any]:
+    """Operator review of dispatch receipts. Read-only, bounded, never returns request hashes."""
+    wanted = [s for s in dict.fromkeys(statuses) if s in REVIEWABLE_STATUSES] or [STATUS_UNKNOWN]
+    limit = max(1, min(int(limit), 100))
+    offset = max(0, int(offset))
+    result: Dict[str, Any] = {
+        "available": False,
+        "items": [],
+        "total": 0,
+        "limit": limit,
+        "offset": offset,
+        "statuses": wanted,
+    }
+    if not receipts_table_ready():
+        result["reason"] = "Automation receipts table not applied"
+        return result
+
+    marks = ", ".join("?" for _ in wanted)
+    where = f"FROM automation_event_receipts WHERE status IN ({marks})"
+    columns = (
+        "id, source, event_id, event_type, tenant_id, correlation_id, status, "
+        "result_code, error_code, received_at, completed_at"
+    )
+    page = " ORDER BY received_at DESC LIMIT ? OFFSET ?"
+    params = tuple(wanted) + (limit, offset)
+    try:
+        rows = db_optimizer.execute_query(f"SELECT {columns}, attempt_count {where}{page}", params)
+    except Exception:
+        # attempt_count is added by migration 013; older databases still list receipts.
+        rows = db_optimizer.execute_query(f"SELECT {columns} {where}{page}", params)
+    count_rows = db_optimizer.execute_query(f"SELECT COUNT(*) AS n {where}", tuple(wanted))
+
+    result["items"] = [
+        {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in dict(row).items()}
+        for row in rows or []
+    ]
+    result["total"] = int((count_rows or [{}])[0].get("n") or 0)
+    result["available"] = True
+    return result
 
 
 def _utcnow_iso() -> str:
@@ -422,6 +481,21 @@ def _duplicate_response(receipt: Dict[str, Any], request_hash: str) -> IngressRe
                 "result_code": receipt.get("result_code") or RESULT_CODE_ACCEPTED,
             },
         )
+    if status == STATUS_UNKNOWN:
+        return IngressResult(
+            http_status=409,
+            body={
+                "success": False,
+                "status": STATUS_UNKNOWN,
+                "duplicate": True,
+                "review_required": True,
+                "event_id": receipt.get("event_id"),
+                "source": receipt.get("source"),
+                "correlation_id": receipt.get("correlation_id"),
+                "error_code": receipt.get("error_code") or "DISPATCH_UNKNOWN",
+                "job_id": _job_id_from_result_code(receipt.get("result_code")),
+            },
+        )
     return IngressResult(
         http_status=200,
         body={
@@ -434,6 +508,13 @@ def _duplicate_response(receipt: Dict[str, Any], request_hash: str) -> IngressRe
             "error_code": receipt.get("error_code") or "PREVIOUSLY_FAILED",
         },
     )
+
+
+def _job_id_from_result_code(result_code: Any) -> Optional[str]:
+    if not isinstance(result_code, str) or not result_code.startswith("wm_job:"):
+        return None
+    job_id = result_code[len("wm_job:") :].strip()
+    return job_id or None
 
 
 def _claim_receipt(

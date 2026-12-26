@@ -310,6 +310,29 @@ def list_platform_sync_jobs():
     return create_success_response(result, "Actionable sync jobs retrieved")
 
 
+@admin_platform_bp.route("/automation-receipts", methods=["GET"])
+@handle_api_errors
+@jwt_required
+@require_platform_capability("platform.audit.read")
+def list_automation_dispatch_receipts():
+    """Cross-tenant automation dispatch receipts for review; defaults to unknown outcomes."""
+    from core.automation_event_ingress import list_automation_receipts
+
+    raw_status = (request.args.get("status") or "unknown").strip()
+    statuses = [part.strip().lower() for part in raw_status.split(",") if part.strip()]
+    try:
+        limit = int(request.args.get("limit", 50))
+    except (TypeError, ValueError):
+        limit = 50
+    try:
+        offset = int(request.args.get("offset", 0))
+    except (TypeError, ValueError):
+        offset = 0
+
+    result = list_automation_receipts(statuses, limit=limit, offset=offset)
+    return create_success_response(result, "Automation receipts retrieved")
+
+
 @admin_platform_bp.route("/security/csrf", methods=["GET"])
 @handle_api_errors
 @jwt_required

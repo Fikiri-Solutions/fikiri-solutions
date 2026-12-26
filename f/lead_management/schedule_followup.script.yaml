@@ -1,0 +1,17 @@
+summary: Follow-up stub; schedules disabled
+description: ''
+lock: '!inline f/lead_management/schedule_followup.script.lock'
+kind: script
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  properties:
+    lead:
+      type: ''
+      description: ''
+      default: null
+    qualification_status:
+      type: ''
+      description: ''
+      default: null
+  required: []

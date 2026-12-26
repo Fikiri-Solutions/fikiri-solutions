@@ -60,6 +60,9 @@ services:
       DATABASE_URL: postgres://${WINDMILL_DB_USER:-windmill}:${WINDMILL_DB_PASSWORD}@windmill-postgres:5432/${WINDMILL_DB_NAME:-windmill}?sslmode=disable
       MODE: worker
       WORKER_GROUP: default
+      FIKIRI_AUTOMATION_LAB_DIR: /var/fikiri/automation_lab
+    volumes:
+      - windmill_intake_lab:/var/fikiri/automation_lab
     depends_on:
       windmill-postgres:
         condition: service_healthy
@@ -73,6 +76,7 @@ services:
 
 volumes:
   windmill_pg_data:
+  windmill_intake_lab:
 
 networks:
   automation_dev:

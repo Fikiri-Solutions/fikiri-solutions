@@ -1,0 +1,25 @@
+id: interactive_intake
+version: 1.0.0
+summary: Synthetic durable interactive intake
+workspace_default: fikiri-dev
+windmill_folder: f/interactive_intake
+flow_path: f/interactive_intake/interactive_intake
+scripts:
+  - f/interactive_intake/handle_event
+required_local_files:
+  - sdks/Fikiri_Automation_SDK/Fikiri_Automation_SDK/adapters/windmill/interactive_intake_main.py
+  - sdks/Fikiri_Automation_SDK/Fikiri_Automation_SDK/src/fikiri_automation/intake_recovery.py
+  - sdks/Fikiri_Automation_SDK/Fikiri_Automation_SDK/src/fikiri_automation/intake_store.py
+  - f/interactive_intake/folder.meta.yaml
+  - f/interactive_intake/interactive_intake__flow/flow.yaml
+  - f/interactive_intake/handle_event.py
+config:
+  crm_adapter: synthetic
+  email_enabled: false
+  sms_enabled: false
+  schedules_enabled: false
+  triggers_enabled: false
+  ai_enabled: false
+  windmill_suspend_for_customer_replies: false
+production_activation: false
+external_messages: false

@@ -8,6 +8,7 @@ vi.mock('../services/apiClient', () => ({
   apiClient: {
     getPlatformAdminStatus: vi.fn(),
     listPlatformSyncJobs: vi.fn(),
+    listAutomationReceipts: vi.fn(),
   },
 }))
 
@@ -60,6 +61,42 @@ const sampleStatus: PlatformAdminStatus = {
 describe('AdminDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    ;(apiClient.listAutomationReceipts as any).mockResolvedValue({
+      available: true,
+      items: [],
+      total: 0,
+    })
+  })
+
+  it('lists automation dispatches with an unknown outcome', async () => {
+    ;(apiClient.getPlatformAdminStatus as any).mockResolvedValue(sampleStatus)
+    ;(apiClient.listPlatformSyncJobs as any).mockResolvedValue({ available: true, items: [], total: 0 })
+    ;(apiClient.listAutomationReceipts as any).mockResolvedValue({
+      available: true,
+      items: [
+        {
+          id: 7,
+          source: 'flask-lead-intake',
+          event_id: 'trig-unknown-1',
+          tenant_id: 'client-a',
+          status: 'unknown',
+          error_code: 'WINDMILL_TIMEOUT',
+          attempt_count: 1,
+        },
+      ],
+      total: 1,
+    })
+
+    render(
+      <MemoryRouter>
+        <AdminDashboard />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('trig-unknown-1')).toBeInTheDocument()
+    expect(screen.getByText('Automation dispatches needing review')).toBeInTheDocument()
+    expect(screen.getByText('WINDMILL_TIMEOUT')).toBeInTheDocument()
+    expect(apiClient.listAutomationReceipts).toHaveBeenCalledWith({ status: 'unknown', limit: 20, offset: 0 })
   })
 
   it('renders platform status pulse and named capabilities', async () => {

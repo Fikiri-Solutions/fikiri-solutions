@@ -21,6 +21,12 @@ from core.automation_event_ingress import (
     principal_has_ingress_scope,
     validate_event_payload,
 )
+from core.automation_intake_trigger import (
+    handle_interactive_intake_trigger,
+    handle_lead_intake_trigger,
+    validate_interactive_intake_payload,
+    validate_lead_intake_payload,
+)
 from core.automation_windmill_trigger import (
     handle_normalize_leads_trigger,
     validate_normalize_trigger_payload,
@@ -65,11 +71,14 @@ def _authenticate_ingress() -> tuple[IngressPrincipal | None, tuple | None]:
         )
 
     scopes = key_info.get("scopes") or []
+    tenant_raw = key_info.get("tenant_id")
+    tenant_id = str(tenant_raw).strip() if tenant_raw not in (None, "") else None
     principal = IngressPrincipal(
         user_id=int(key_info["user_id"]),
         api_key_id=int(key_info["api_key_id"]),
         key_prefix=(key_info.get("key_prefix") or "")[:12],
         scopes=list(scopes) if isinstance(scopes, list) else [],
+        tenant_id=tenant_id or None,
     )
 
     if not principal_has_ingress_scope(principal.scopes):
@@ -98,6 +107,21 @@ def _authenticate_ingress() -> tuple[IngressPrincipal | None, tuple | None]:
         )
 
     return principal, None
+
+
+def _require_intake_tenant(principal: IngressPrincipal | None):
+    if principal is None or not principal.tenant_id:
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "API key is not bound to a tenant",
+                    "error_code": "TENANT_REQUIRED",
+                }
+            ),
+            403,
+        )
+    return None
 
 
 @internal_automation_bp.route("/events", methods=["POST"])
@@ -187,6 +211,96 @@ def post_normalize_leads_job():
 
     assert principal is not None and normalized is not None
     result = handle_normalize_leads_trigger(
+        normalized,
+        principal=principal,
+        ip_address=request.remote_addr,
+        user_agent=(request.headers.get("User-Agent") or "")[:512] or None,
+    )
+    return jsonify(result.body), result.http_status
+
+
+def _read_internal_json():
+    raw_len = request.content_length
+    if raw_len is not None and raw_len > MAX_HTTP_BODY_BYTES:
+        return None, (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Request body too large",
+                    "error_code": "PAYLOAD_TOO_LARGE",
+                }
+            ),
+            413,
+        )
+    raw_body = request.get_data(cache=True, as_text=False) or b""
+    if len(raw_body) > MAX_HTTP_BODY_BYTES:
+        return None, (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Request body too large",
+                    "error_code": "PAYLOAD_TOO_LARGE",
+                }
+            ),
+            413,
+        )
+    return request.get_json(silent=True), None
+
+
+@internal_automation_bp.route("/jobs/interactive-intake", methods=["POST"])
+def post_interactive_intake_job():
+    """Enqueue interactive intake. Disabled unless FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED=1."""
+    payload_json, size_err = _read_internal_json()
+    if size_err is not None:
+        return size_err
+
+    principal, err = _authenticate_ingress()
+    if err is not None:
+        return err
+
+    tenant_error = _require_intake_tenant(principal)
+    if tenant_error is not None:
+        return tenant_error
+
+    normalized, validation_error = validate_interactive_intake_payload(
+        payload_json, trusted_tenant_id=principal.tenant_id
+    )
+    if validation_error is not None:
+        return jsonify(validation_error), 400
+
+    assert principal is not None and normalized is not None
+    result = handle_interactive_intake_trigger(
+        normalized,
+        principal=principal,
+        ip_address=request.remote_addr,
+        user_agent=(request.headers.get("User-Agent") or "")[:512] or None,
+    )
+    return jsonify(result.body), result.http_status
+
+
+@internal_automation_bp.route("/jobs/lead-intake", methods=["POST"])
+def post_lead_intake_job():
+    """Enqueue lead intake. Disabled unless FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED=1."""
+    payload_json, size_err = _read_internal_json()
+    if size_err is not None:
+        return size_err
+
+    principal, err = _authenticate_ingress()
+    if err is not None:
+        return err
+
+    tenant_error = _require_intake_tenant(principal)
+    if tenant_error is not None:
+        return tenant_error
+
+    normalized, validation_error = validate_lead_intake_payload(
+        payload_json, trusted_tenant_id=principal.tenant_id
+    )
+    if validation_error is not None:
+        return jsonify(validation_error), 400
+
+    assert principal is not None and normalized is not None
+    result = handle_lead_intake_trigger(
         normalized,
         principal=principal,
         ip_address=request.remote_addr,

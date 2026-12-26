@@ -1,0 +1,613 @@
+"""Flask → Windmill interactive-intake and lead-intake triggers.
+
+Disabled by default. Auth, audit, and receipt idempotency stay in Flask.
+Windmill executes the existing laboratory flows. Public consultation intake
+is not wired here; live Fikiri traffic stays gated for owner review.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import sys
+import uuid
+from pathlib import Path
+from typing import Any, Dict, Optional, Tuple
+
+from core.admin_audit import record_admin_audit
+from core.automation_event_ingress import (
+    CORRELATION_ID_RE,
+    EVENT_ID_RE,
+    IngressPrincipal,
+    IngressResult,
+    STATUS_COMPLETED,
+    STATUS_FAILED,
+    STATUS_PROCESSING,
+    STATUS_UNKNOWN,
+    _claim_receipt,
+    _complete_receipt,
+    _fail_receipt,
+    _select_receipt,
+    receipts_table_ready,
+)
+from core.automation_intake_store import (
+    DbIntakeStore,
+    intake_tables_ready,
+    upsert_lead_contact,
+)
+from core.database_optimization import db_optimizer
+from core.trace_context import set_trace_id
+from core.windmill_dev_client import (
+    WindmillClientError,
+    WindmillDevConfig,
+    interactive_intake_trigger_enabled,
+    lead_intake_trigger_enabled,
+    run_flow,
+)
+
+logger = logging.getLogger(__name__)
+
+REQUIRED_SCOPE = "automation:ingress"
+INTERACTIVE_SOURCE = "flask-interactive-intake"
+INTERACTIVE_EVENT_TYPE = "automation.interactive_intake.triggered"
+LEAD_SOURCE = "flask-lead-intake"
+LEAD_EVENT_TYPE = "automation.lead_intake.triggered"
+EVENT_VERSION = 1
+INTERACTIVE_FLOW = "f/interactive_intake/interactive_intake"
+LEAD_FLOW = "f/lead_management/lead_intake"
+MAX_EVENT_JSON_BYTES = 8_192
+MAX_LEAD_JSON_BYTES = 8_192
+TENANT_RE = EVENT_ID_RE
+MAX_PROVEN_ATTEMPTS = 2
+STALE_PROCESSING_SECONDS = 120
+UNKNOWN_ERROR_CODES = frozenset(
+    {
+        "WINDMILL_UNREACHABLE",
+        "WINDMILL_TIMEOUT",
+        "WINDMILL_BAD_RESULT",
+        "WINDMILL_EMPTY_JOB_ID",
+    }
+)
+
+
+def _payload_hash(material: Dict[str, Any]) -> str:
+    raw = json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _ids(
+    raw: Dict[str, Any], trusted_tenant_id: Optional[str]
+) -> Tuple[Optional[Dict[str, str]], Optional[Dict[str, Any]]]:
+    trigger_id = raw.get("trigger_id")
+    if trigger_id is None or trigger_id == "":
+        trigger_id = f"trig_{uuid.uuid4().hex}"
+    elif not isinstance(trigger_id, str) or not EVENT_ID_RE.match(trigger_id):
+        return None, {
+            "success": False,
+            "error": "trigger_id invalid",
+            "error_code": "INVALID_TRIGGER_ID",
+        }
+
+    correlation_id = raw.get("correlation_id")
+    if correlation_id is None or correlation_id == "":
+        correlation_id = f"corr_{uuid.uuid4().hex}"
+    elif not isinstance(correlation_id, str) or not CORRELATION_ID_RE.match(correlation_id):
+        return None, {
+            "success": False,
+            "error": "correlation_id invalid",
+            "error_code": "INVALID_CORRELATION_ID",
+        }
+
+    if not isinstance(trusted_tenant_id, str) or not trusted_tenant_id.strip():
+        return None, {
+            "success": False,
+            "error": "API key is not bound to a tenant",
+            "error_code": "TENANT_REQUIRED",
+        }
+    tenant_id = trusted_tenant_id.strip()
+    if not TENANT_RE.match(tenant_id):
+        return None, {
+            "success": False,
+            "error": "authenticated tenant_id malformed",
+            "error_code": "INVALID_TENANT",
+        }
+    claimed = raw.get("tenant_id")
+    if isinstance(claimed, int):
+        claimed = str(claimed)
+    if claimed not in (None, ""):
+        if not isinstance(claimed, str) or claimed.strip() != tenant_id:
+            return None, {
+                "success": False,
+                "error": "request tenant_id does not match authenticated tenant",
+                "error_code": "TENANT_MISMATCH",
+            }
+    return {
+        "trigger_id": trigger_id,
+        "correlation_id": correlation_id,
+        "tenant_id": tenant_id,
+    }, None
+
+
+def validate_interactive_intake_payload(
+    raw: Any, *, trusted_tenant_id: Optional[str] = None
+) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+    if not isinstance(raw, dict):
+        return None, {
+            "success": False,
+            "error": "JSON object required",
+            "error_code": "INVALID_JSON",
+        }
+    allowed = {"event", "trigger_id", "correlation_id", "wait", "tenant_id"}
+    unknown = set(raw.keys()) - allowed
+    if unknown:
+        return None, {
+            "success": False,
+            "error": "Unknown top-level fields",
+            "error_code": "UNKNOWN_FIELDS",
+            "fields": sorted(unknown),
+        }
+    event = raw.get("event")
+    if not isinstance(event, dict):
+        return None, {
+            "success": False,
+            "error": "event must be an object",
+            "error_code": "INVALID_EVENT",
+        }
+    if "store_path" in event or "now" in event or "store_path" in raw or "now" in raw:
+        return None, {
+            "success": False,
+            "error": "Caller-controlled store_path or now is not accepted",
+            "error_code": "UNTRUSTED_PARAMETER",
+        }
+    try:
+        encoded = json.dumps(event, separators=(",", ":"), ensure_ascii=True)
+    except (TypeError, ValueError):
+        return None, {
+            "success": False,
+            "error": "event must be JSON-serializable",
+            "error_code": "INVALID_EVENT",
+        }
+    if len(encoded.encode("utf-8")) > MAX_EVENT_JSON_BYTES:
+        return None, {
+            "success": False,
+            "error": "event payload too large",
+            "error_code": "EVENT_TOO_LARGE",
+        }
+    ids, err = _ids(raw, trusted_tenant_id)
+    if err is not None:
+        return None, err
+    assert ids is not None
+    claimed = event.get("client_id")
+    if claimed not in (None, "", ids["tenant_id"]):
+        return None, {
+            "success": False,
+            "error": "event client_id does not match authenticated tenant",
+            "error_code": "CLIENT_MISMATCH",
+        }
+    trusted_event = dict(event)
+    trusted_event["client_id"] = ids["tenant_id"]
+    return {
+        "event": trusted_event,
+        "trigger_id": ids["trigger_id"],
+        "correlation_id": ids["correlation_id"],
+        "tenant_id": ids["tenant_id"],
+        "wait": bool(raw.get("wait") is True),
+    }, None
+
+
+def validate_lead_intake_payload(
+    raw: Any, *, trusted_tenant_id: Optional[str] = None
+) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+    if not isinstance(raw, dict):
+        return None, {
+            "success": False,
+            "error": "JSON object required",
+            "error_code": "INVALID_JSON",
+        }
+    allowed = {"lead", "trigger_id", "correlation_id", "wait", "tenant_id"}
+    unknown = set(raw.keys()) - allowed
+    if unknown:
+        return None, {
+            "success": False,
+            "error": "Unknown top-level fields",
+            "error_code": "UNKNOWN_FIELDS",
+            "fields": sorted(unknown),
+        }
+    lead = raw.get("lead")
+    if not isinstance(lead, dict):
+        return None, {
+            "success": False,
+            "error": "lead must be an object",
+            "error_code": "INVALID_LEAD",
+        }
+    try:
+        encoded = json.dumps(lead, separators=(",", ":"), ensure_ascii=True)
+    except (TypeError, ValueError):
+        return None, {
+            "success": False,
+            "error": "lead must be JSON-serializable",
+            "error_code": "INVALID_LEAD",
+        }
+    if len(encoded.encode("utf-8")) > MAX_LEAD_JSON_BYTES:
+        return None, {
+            "success": False,
+            "error": "lead payload too large",
+            "error_code": "LEAD_TOO_LARGE",
+        }
+    ids, err = _ids(raw, trusted_tenant_id)
+    if err is not None:
+        return None, err
+    assert ids is not None
+    claimed = lead.get("client_id")
+    if claimed not in (None, "", ids["tenant_id"]):
+        return None, {
+            "success": False,
+            "error": "lead client_id does not match authenticated tenant",
+            "error_code": "CLIENT_MISMATCH",
+        }
+    trusted_lead = dict(lead)
+    trusted_lead["client_id"] = ids["tenant_id"]
+    return {
+        "lead": trusted_lead,
+        "trigger_id": ids["trigger_id"],
+        "correlation_id": ids["correlation_id"],
+        "tenant_id": ids["tenant_id"],
+        "wait": bool(raw.get("wait") is True),
+    }, None
+
+
+def _disabled(flag_name: str) -> IngressResult:
+    return IngressResult(
+        http_status=503,
+        body={
+            "success": False,
+            "error": f"Windmill intake trigger disabled (set {flag_name}=1)",
+            "error_code": "TRIGGER_DISABLED",
+        },
+    )
+
+
+def _sdk_handle_event(event: Dict[str, Any]) -> Dict[str, Any]:
+    sdk_src = (
+        Path(__file__).resolve().parents[1]
+        / "sdks"
+        / "Fikiri_Automation_SDK"
+        / "Fikiri_Automation_SDK"
+        / "src"
+    )
+    sdk_src_str = str(sdk_src)
+    if sdk_src_str not in sys.path:
+        sys.path.insert(0, sdk_src_str)
+    from fikiri_automation.intake_recovery import handle_event
+
+    return handle_event(DbIntakeStore(), event)
+
+
+def _unknown_outcome(exc: WindmillClientError) -> bool:
+    if exc.error_code in UNKNOWN_ERROR_CODES:
+        return True
+    if exc.error_code == "WINDMILL_HTTP_ERROR":
+        return exc.status_code is None or int(exc.status_code) >= 500
+    return False
+
+
+def _attempt_count(source: str, event_id: str) -> int:
+    try:
+        rows = db_optimizer.execute_query(
+            """SELECT attempt_count FROM automation_event_receipts
+               WHERE source=? AND event_id=? LIMIT 1""",
+            (source, event_id),
+        )
+    except Exception:
+        return 1
+    if not rows:
+        return 1
+    try:
+        return int(rows[0].get("attempt_count") or 1)
+    except (TypeError, ValueError):
+        return 1
+
+
+def _mark_unknown(source: str, event_id: str, *, error_code: str, job_id: Optional[str] = None) -> None:
+    result_code = f"wm_job:{job_id}" if job_id else None
+    db_optimizer.execute_query(
+        """
+        UPDATE automation_event_receipts
+        SET status = ?, error_code = ?, result_code = COALESCE(?, result_code),
+            completed_at = CURRENT_TIMESTAMP
+        WHERE source = ? AND event_id = ? AND status = ?
+        """,
+        (STATUS_UNKNOWN, error_code, result_code, source, event_id, STATUS_PROCESSING),
+        fetch=False,
+    )
+
+
+def _reclaim_failed_receipt(source: str, event_id: str, request_hash: str) -> bool:
+    changed = db_optimizer.execute_query(
+        """
+        UPDATE automation_event_receipts
+        SET status = ?, error_code = NULL, completed_at = NULL,
+            attempt_count = COALESCE(attempt_count, 1) + 1
+        WHERE source = ? AND event_id = ? AND request_hash = ?
+          AND status = ? AND COALESCE(attempt_count, 1) < ?
+        """,
+        (
+            STATUS_PROCESSING,
+            source,
+            event_id,
+            request_hash,
+            STATUS_FAILED,
+            MAX_PROVEN_ATTEMPTS,
+        ),
+        fetch=False,
+    )
+    return bool(changed)
+
+
+def recover_stale_intake_receipts(*, max_age_s: int = STALE_PROCESSING_SECONDS) -> int:
+    if db_optimizer.db_type == "postgresql":
+        sql = """
+            UPDATE automation_event_receipts
+            SET status = ?, error_code = ?, completed_at = CURRENT_TIMESTAMP
+            WHERE status = ?
+              AND source IN (?, ?)
+              AND received_at <= (CURRENT_TIMESTAMP - (? * INTERVAL '1 second'))
+        """
+        params = (
+            STATUS_UNKNOWN,
+            "DISPATCH_INTERRUPTED",
+            STATUS_PROCESSING,
+            INTERACTIVE_SOURCE,
+            LEAD_SOURCE,
+            int(max_age_s),
+        )
+    else:
+        sql = """
+            UPDATE automation_event_receipts
+            SET status = ?, error_code = ?, completed_at = CURRENT_TIMESTAMP
+            WHERE status = ?
+              AND source IN (?, ?)
+              AND datetime(received_at) <= datetime('now', ?)
+        """
+        params = (
+            STATUS_UNKNOWN,
+            "DISPATCH_INTERRUPTED",
+            STATUS_PROCESSING,
+            INTERACTIVE_SOURCE,
+            LEAD_SOURCE,
+            f"-{int(max_age_s)} seconds",
+        )
+    changed = db_optimizer.execute_query(sql, params, fetch=False)
+    return int(changed or 0)
+
+
+def _apply_business_state(source: str, payload: Dict[str, Any]) -> None:
+    if source == INTERACTIVE_SOURCE:
+        _sdk_handle_event(payload["event"])
+        return
+    if source == LEAD_SOURCE:
+        upsert_lead_contact(payload["tenant_id"], payload["lead"])
+
+
+def _dispatch(
+    *,
+    enabled: bool,
+    flag_name: str,
+    source: str,
+    event_type: str,
+    flow_path: str,
+    payload: Dict[str, Any],
+    flow_args: Dict[str, Any],
+    request_hash: str,
+    principal: IngressPrincipal,
+    ip_address: Optional[str],
+    user_agent: Optional[str],
+    config: Optional[WindmillDevConfig],
+) -> IngressResult:
+    if not enabled:
+        return _disabled(flag_name)
+    if not receipts_table_ready():
+        return IngressResult(
+            http_status=503,
+            body={
+                "success": False,
+                "error": "automation_event_receipts table not applied",
+                "error_code": "SCHEMA_NOT_READY",
+            },
+        )
+    if not intake_tables_ready():
+        return IngressResult(
+            http_status=503,
+            body={
+                "success": False,
+                "error": "automation intake tables not applied",
+                "error_code": "SCHEMA_NOT_READY",
+            },
+        )
+
+    recover_stale_intake_receipts()
+    set_trace_id(payload["correlation_id"])
+    claim_payload = {
+        "source": source,
+        "event_id": payload["trigger_id"],
+        "event_type": event_type,
+        "event_version": EVENT_VERSION,
+        "tenant_id": payload.get("tenant_id"),
+        "correlation_id": payload["correlation_id"],
+    }
+    receipt, dup = _claim_receipt(
+        payload=claim_payload,
+        request_hash=request_hash,
+        principal=principal,
+    )
+    if dup is not None:
+        existing = _select_receipt(source, payload["trigger_id"])
+        if (
+            existing
+            and existing.get("status") == STATUS_FAILED
+            and existing.get("request_hash") == request_hash
+            and _attempt_count(source, payload["trigger_id"]) < MAX_PROVEN_ATTEMPTS
+            and _reclaim_failed_receipt(source, payload["trigger_id"], request_hash)
+        ):
+            receipt = _select_receipt(source, payload["trigger_id"])
+            dup = None
+        else:
+            return dup
+    assert receipt is not None
+
+    try:
+        _apply_business_state(source, payload)
+    except Exception as exc:
+        logger.error("automation_intake_persist_failed: %s", exc)
+        _fail_receipt(source, payload["trigger_id"], error_code="PERSIST_FAILED")
+        return IngressResult(
+            http_status=500,
+            body={
+                "success": False,
+                "error": "Failed to persist intake state",
+                "error_code": "PERSIST_FAILED",
+                "trigger_id": payload["trigger_id"],
+                "correlation_id": payload["correlation_id"],
+            },
+        )
+
+    try:
+        run = run_flow(
+            flow_args,
+            flow_path=flow_path,
+            config=config,
+            wait=payload["wait"],
+        )
+    except WindmillClientError as exc:
+        if _unknown_outcome(exc):
+            _mark_unknown(source, payload["trigger_id"], error_code=exc.error_code)
+            status = STATUS_UNKNOWN
+            review_required = True
+        else:
+            _fail_receipt(source, payload["trigger_id"], error_code=exc.error_code)
+            status = STATUS_FAILED
+            review_required = _attempt_count(source, payload["trigger_id"]) >= MAX_PROVEN_ATTEMPTS
+        record_admin_audit(
+            actor_user_id=principal.user_id,
+            action="automation.windmill.trigger",
+            target_type="windmill_flow",
+            target_id=flow_path,
+            metadata={
+                "trigger_id": payload["trigger_id"],
+                "api_key_id": principal.api_key_id,
+                "key_prefix": principal.key_prefix,
+                "wait": payload["wait"],
+                "error_code": exc.error_code,
+                "status": status,
+            },
+            ip_address=ip_address,
+            user_agent=user_agent,
+            outcome="error",
+            capability=REQUIRED_SCOPE,
+            correlation_id=payload["correlation_id"],
+        )
+        http_status = 503 if exc.error_code in ("WINDMILL_TOKEN_MISSING", "TRIGGER_DISABLED") else 502
+        return IngressResult(
+            http_status=http_status,
+            body={
+                "success": False,
+                "error": "Windmill trigger failed",
+                "error_code": exc.error_code,
+                "status": status,
+                "review_required": review_required,
+                "trigger_id": payload["trigger_id"],
+                "correlation_id": payload["correlation_id"],
+            },
+        )
+
+    job_id = run.get("job_id")
+    result_code = f"wm_job:{job_id}" if job_id else "wm_wait_ok"
+    _complete_receipt(source, payload["trigger_id"], result_code=result_code[:240])
+    record_admin_audit(
+        actor_user_id=principal.user_id,
+        action="automation.windmill.trigger",
+        target_type="windmill_flow",
+        target_id=run.get("script_path"),
+        after={
+            "trigger_id": payload["trigger_id"],
+            "job_id": job_id,
+            "wait": payload["wait"],
+            "workspace": run.get("workspace"),
+            "flow_path": run.get("script_path"),
+        },
+        metadata={
+            "api_key_id": principal.api_key_id,
+            "key_prefix": principal.key_prefix,
+            "result_code": result_code,
+        },
+        ip_address=ip_address,
+        user_agent=user_agent,
+        outcome="success",
+        capability=REQUIRED_SCOPE,
+        correlation_id=payload["correlation_id"],
+    )
+    body: Dict[str, Any] = {
+        "success": True,
+        "status": STATUS_COMPLETED,
+        "duplicate": False,
+        "trigger_id": payload["trigger_id"],
+        "correlation_id": payload["correlation_id"],
+        "workspace": run.get("workspace"),
+        "flow_path": run.get("script_path"),
+        "wait": payload["wait"],
+        "result_code": result_code,
+    }
+    if job_id:
+        body["job_id"] = job_id
+    if payload["wait"]:
+        body["result"] = run.get("result")
+    return IngressResult(http_status=202 if not payload["wait"] else 200, body=body)
+
+
+def handle_interactive_intake_trigger(
+    payload: Dict[str, Any],
+    *,
+    principal: IngressPrincipal,
+    ip_address: Optional[str] = None,
+    user_agent: Optional[str] = None,
+    config: Optional[WindmillDevConfig] = None,
+) -> IngressResult:
+    return _dispatch(
+        enabled=interactive_intake_trigger_enabled(),
+        flag_name="FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED",
+        source=INTERACTIVE_SOURCE,
+        event_type=INTERACTIVE_EVENT_TYPE,
+        flow_path=INTERACTIVE_FLOW,
+        payload=payload,
+        flow_args={"event": payload["event"]},
+        request_hash=_payload_hash({"event": payload["event"], "wait": payload["wait"]}),
+        principal=principal,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        config=config,
+    )
+
+
+def handle_lead_intake_trigger(
+    payload: Dict[str, Any],
+    *,
+    principal: IngressPrincipal,
+    ip_address: Optional[str] = None,
+    user_agent: Optional[str] = None,
+    config: Optional[WindmillDevConfig] = None,
+) -> IngressResult:
+    return _dispatch(
+        enabled=lead_intake_trigger_enabled(),
+        flag_name="FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED",
+        source=LEAD_SOURCE,
+        event_type=LEAD_EVENT_TYPE,
+        flow_path=LEAD_FLOW,
+        payload=payload,
+        flow_args={"lead": payload["lead"], "client_id": payload["tenant_id"]},
+        request_hash=_payload_hash({"lead": payload["lead"], "wait": payload["wait"]}),
+        principal=principal,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        config=config,
+    )

@@ -1,0 +1,495 @@
+"""Tests for disabled-by-default Flask intake trigger wiring."""
+
+from __future__ import annotations
+
+import json
+from unittest.mock import patch
+
+import pytest
+from flask import Flask
+
+from core.admin_audit import clear_admin_audit_for_tests, ensure_admin_audit_table
+from core.automation_event_ingress import (
+    apply_automation_event_receipts_migration_for_tests,
+    clear_automation_receipts_for_tests,
+    receipts_table_ready,
+)
+from core.automation_intake_store import (
+    apply_automation_intake_migration_for_tests,
+    clear_automation_intake_for_tests,
+    get_lead_contact,
+)
+from core.database_optimization import db_optimizer
+from core.windmill_dev_client import WindmillClientError
+from routes.internal_automation_api import internal_automation_bp
+from tests.admin_test_util import ensure_operator_user_rows
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "0")
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "0")
+    monkeypatch.setenv("FIKIRI_WINDMILL_TRIGGER_ENABLED", "0")
+    monkeypatch.setenv("WINDMILL_DEV_TOKEN", "test-token-not-real")
+    monkeypatch.setenv("WINDMILL_BASE_URL", "http://127.0.0.1:8000")
+    monkeypatch.setenv("WINDMILL_WORKSPACE", "fikiri-dev")
+    ensure_operator_user_rows((7, 1))
+    ensure_admin_audit_table()
+    clear_admin_audit_for_tests()
+    apply_automation_event_receipts_migration_for_tests()
+    apply_automation_intake_migration_for_tests()
+    assert receipts_table_ready()
+    clear_automation_receipts_for_tests()
+    clear_automation_intake_for_tests()
+
+    app = Flask(__name__)
+    app.config["TESTING"] = True
+    app.register_blueprint(internal_automation_bp)
+    yield app.test_client()
+    clear_automation_receipts_for_tests()
+    clear_automation_intake_for_tests()
+    clear_admin_audit_for_tests()
+
+
+def _mock_key(monkeypatch, *, scopes=("automation:ingress",), tenant_id="fikiri"):
+    monkeypatch.setattr(
+        "routes.internal_automation_api.api_key_manager.validate_api_key",
+        lambda _key: {
+            "api_key_id": 42,
+            "user_id": 7,
+            "key_prefix": "abcd1234",
+            "scopes": list(scopes),
+            "name": "automation-dev",
+            "tenant_id": tenant_id,
+        },
+    )
+
+
+def _interactive_body(**extra):
+    body = {
+        "tenant_id": "fikiri",
+        "trigger_id": "trig_intake_1",
+        "correlation_id": "corr_intake_1",
+        "event": {
+            "event_id": "evt-1",
+            "profile_id": "generic_lead",
+            "channel": "web",
+            "contact_key": "web:fikiri-1",
+            "fields": {"name": "Jordan Mitchell"},
+        },
+    }
+    body.update(extra)
+    return body
+
+
+def test_interactive_intake_disabled_by_default(client, monkeypatch):
+    _mock_key(monkeypatch)
+    resp = client.post(
+        "/api/internal/automation/jobs/interactive-intake",
+        data=json.dumps(_interactive_body()),
+        content_type="application/json",
+        headers={"X-API-Key": "fik_test"},
+    )
+    assert resp.status_code == 503
+    assert resp.get_json()["error_code"] == "TRIGGER_DISABLED"
+
+
+def test_interactive_intake_rejects_untrusted_store_path(client, monkeypatch):
+    _mock_key(monkeypatch)
+    body = _interactive_body()
+    body["store_path"] = "/tmp/escape.db"
+    resp = client.post(
+        "/api/internal/automation/jobs/interactive-intake",
+        data=json.dumps(body),
+        content_type="application/json",
+        headers={"X-API-Key": "fik_test"},
+    )
+    assert resp.status_code == 400
+    assert resp.get_json()["error_code"] in ("UNKNOWN_FIELDS", "UNTRUSTED_PARAMETER")
+
+
+def test_interactive_intake_overwrites_client_id_and_enqueues(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+
+    def fake_run(args, *, flow_path, config=None, wait=False):
+        assert flow_path == "f/interactive_intake/interactive_intake"
+        assert args["event"]["client_id"] == "fikiri"
+        assert "store_path" not in args
+        assert "now" not in args
+        return {
+            "workspace": "fikiri-dev",
+            "script_path": flow_path,
+            "wait": False,
+            "http_status": 201,
+            "job_id": "job-intake-1",
+        }
+
+    with patch("core.automation_intake_trigger.run_flow", side_effect=fake_run):
+        resp = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(_interactive_body()),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+    assert resp.status_code == 202
+    assert resp.get_json()["job_id"] == "job-intake-1"
+
+
+def test_interactive_intake_duplicate_does_not_rerun(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    with patch(
+        "core.automation_intake_trigger.run_flow",
+        return_value={
+            "workspace": "fikiri-dev",
+            "script_path": "f/interactive_intake/interactive_intake",
+            "wait": False,
+            "http_status": 201,
+            "job_id": "job-intake-dup",
+        },
+    ) as run_mock:
+        first = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(_interactive_body(trigger_id="trig_intake_dup")),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+        second = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(_interactive_body(trigger_id="trig_intake_dup")),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+    assert first.status_code == 202
+    assert second.status_code == 200
+    assert second.get_json()["duplicate"] is True
+    assert run_mock.call_count == 1
+
+
+def test_lead_intake_disabled_by_default(client, monkeypatch):
+    _mock_key(monkeypatch)
+    resp = client.post(
+        "/api/internal/automation/jobs/lead-intake",
+        data=json.dumps(
+            {
+                "tenant_id": "fikiri",
+                "trigger_id": "trig_lead_off",
+                "lead": {"email": "ada@example.com", "name": "Ada"},
+            }
+        ),
+        content_type="application/json",
+        headers={"X-API-Key": "fik_test"},
+    )
+    assert resp.status_code == 503
+    assert resp.get_json()["error_code"] == "TRIGGER_DISABLED"
+
+
+def test_normalize_leads_switch_unchanged(client, monkeypatch):
+    _mock_key(monkeypatch)
+    resp = client.post(
+        "/api/internal/automation/jobs/normalize-leads",
+        data=json.dumps({"records": [{"email": "a@b.com", "name": "A"}], "trigger_id": "trig_nl_off"}),
+        content_type="application/json",
+        headers={"X-API-Key": "fik_test"},
+    )
+    assert resp.status_code == 503
+    assert resp.get_json()["error_code"] == "TRIGGER_DISABLED"
+
+
+def test_intake_endpoints_reject_unauthenticated(client):
+    for path, body in (
+        ("/api/internal/automation/jobs/interactive-intake", _interactive_body()),
+        (
+            "/api/internal/automation/jobs/lead-intake",
+            {
+                "tenant_id": "fikiri",
+                "trigger_id": "trig_lead_anon",
+                "lead": {"email": "ada@example.com", "name": "Ada"},
+            },
+        ),
+    ):
+        resp = client.post(path, data=json.dumps(body), content_type="application/json")
+        assert resp.status_code == 401
+        assert resp.get_json()["error_code"] == "MISSING_API_KEY"
+
+
+def test_intake_endpoints_reject_invalid_api_key(client, monkeypatch):
+    monkeypatch.setattr(
+        "routes.internal_automation_api.api_key_manager.validate_api_key",
+        lambda _key: None,
+    )
+    resp = client.post(
+        "/api/internal/automation/jobs/interactive-intake",
+        data=json.dumps(_interactive_body(trigger_id="trig_intake_bad_key")),
+        content_type="application/json",
+        headers={"X-API-Key": "fik_invalid"},
+    )
+    assert resp.status_code == 401
+    assert resp.get_json()["error_code"] == "INVALID_API_KEY"
+
+
+def test_intake_endpoints_reject_insufficient_scope(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch, scopes=["chatbot:query"])
+    interactive = client.post(
+        "/api/internal/automation/jobs/interactive-intake",
+        data=json.dumps(_interactive_body(trigger_id="trig_intake_scope")),
+        content_type="application/json",
+        headers={"X-API-Key": "fik_test"},
+    )
+    lead = client.post(
+        "/api/internal/automation/jobs/lead-intake",
+        data=json.dumps(
+            {
+                "tenant_id": "fikiri",
+                "trigger_id": "trig_lead_scope",
+                "lead": {"email": "ada@example.com", "name": "Ada"},
+            }
+        ),
+        content_type="application/json",
+        headers={"X-API-Key": "fik_test"},
+    )
+    assert interactive.status_code == 403
+    assert interactive.get_json()["error_code"] == "INSUFFICIENT_SCOPE"
+    assert lead.status_code == 403
+    assert lead.get_json()["error_code"] == "INSUFFICIENT_SCOPE"
+
+
+def test_disabled_flags_do_not_start_windmill_jobs(client, monkeypatch):
+    _mock_key(monkeypatch)
+    with patch("core.automation_intake_trigger.run_flow") as run_mock:
+        interactive = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(_interactive_body(trigger_id="trig_intake_flag_off")),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+        lead = client.post(
+            "/api/internal/automation/jobs/lead-intake",
+            data=json.dumps(
+                {
+                    "tenant_id": "fikiri",
+                    "trigger_id": "trig_lead_flag_off",
+                    "lead": {"email": "ada@example.com", "name": "Ada"},
+                }
+            ),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+    assert interactive.status_code == 503
+    assert lead.status_code == 503
+    assert run_mock.call_count == 0
+
+
+def test_client_a_key_cannot_dispatch_client_b(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch, tenant_id="client-a")
+    with patch("core.automation_intake_trigger.run_flow") as run_mock:
+        interactive = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(
+                _interactive_body(tenant_id="client-b", trigger_id="trig_tenant_body")
+            ),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+        lead = client.post(
+            "/api/internal/automation/jobs/lead-intake",
+            data=json.dumps(
+                {
+                    "tenant_id": "client-b",
+                    "trigger_id": "trig_lead_tenant_body",
+                    "lead": {"email": "jordan@example.com", "name": "Jordan"},
+                }
+            ),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+    assert interactive.status_code == 400
+    assert interactive.get_json()["error_code"] == "TENANT_MISMATCH"
+    assert lead.status_code == 400
+    assert lead.get_json()["error_code"] == "TENANT_MISMATCH"
+    assert run_mock.call_count == 0
+
+
+def test_interactive_intake_rejects_client_id_mismatch(client, monkeypatch):
+    _mock_key(monkeypatch)
+    body = _interactive_body(trigger_id="trig_intake_mismatch")
+    body["event"]["client_id"] = "other-client"
+    resp = client.post(
+        "/api/internal/automation/jobs/interactive-intake",
+        data=json.dumps(body),
+        content_type="application/json",
+        headers={"X-API-Key": "fik_test"},
+    )
+    assert resp.status_code == 400
+    assert resp.get_json()["error_code"] == "CLIENT_MISMATCH"
+
+
+def test_interactive_intake_windmill_failure(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    with patch(
+        "core.automation_intake_trigger.run_flow",
+        side_effect=WindmillClientError("down", error_code="WINDMILL_UNREACHABLE"),
+    ):
+        resp = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(_interactive_body(trigger_id="trig_intake_fail")),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+    assert resp.status_code == 502
+    assert resp.get_json()["error_code"] == "WINDMILL_UNREACHABLE"
+    assert resp.get_json()["status"] == "unknown"
+    assert resp.get_json()["review_required"] is True
+
+
+def test_unknown_dispatch_is_not_retried_or_marked_failed(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    body = _interactive_body(trigger_id="trig_intake_recover")
+    with patch(
+        "core.automation_intake_trigger.run_flow",
+        side_effect=WindmillClientError("timeout", error_code="WINDMILL_UNREACHABLE"),
+    ) as run_mock:
+        first = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(body),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+        second = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(body),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+    assert first.status_code == 502
+    assert first.get_json()["status"] == "unknown"
+    assert second.status_code == 409
+    assert second.get_json()["duplicate"] is True
+    assert second.get_json()["status"] == "unknown"
+    assert second.get_json()["review_required"] is True
+    assert run_mock.call_count == 1
+
+
+def test_proven_windmill_reject_retries_once_then_stops(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    body = _interactive_body(trigger_id="trig_intake_reject")
+    reject = WindmillClientError(
+        "rejected", status_code=400, error_code="WINDMILL_HTTP_ERROR"
+    )
+    with patch(
+        "core.automation_intake_trigger.run_flow",
+        side_effect=reject,
+    ) as run_mock:
+        first = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(body),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+        second = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(body),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+        third = client.post(
+            "/api/internal/automation/jobs/interactive-intake",
+            data=json.dumps(body),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+    assert first.status_code == 502
+    assert first.get_json()["status"] == "failed"
+    assert second.status_code == 502
+    assert third.status_code == 200
+    assert third.get_json()["duplicate"] is True
+    assert third.get_json()["status"] == "failed"
+    assert run_mock.call_count == 2
+
+
+def test_lead_intake_same_email_stays_tenant_scoped(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+
+    def fake_run(args, *, flow_path, config=None, wait=False):
+        assert args["client_id"] in ("client-a", "client-b")
+        return {
+            "workspace": "fikiri-dev",
+            "script_path": flow_path,
+            "wait": False,
+            "http_status": 201,
+            "job_id": "job-lead-" + args["client_id"],
+        }
+
+    with patch("core.automation_intake_trigger.run_flow", side_effect=fake_run):
+        _mock_key(monkeypatch, tenant_id="client-a")
+        first = client.post(
+            "/api/internal/automation/jobs/lead-intake",
+            data=json.dumps(
+                {
+                    "tenant_id": "client-a",
+                    "trigger_id": "trig_lead_a",
+                    "lead": {
+                        "email": "jordan@example.com",
+                        "name": "Jordan A",
+                        "company": "Client A",
+                    },
+                }
+            ),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+        _mock_key(monkeypatch, tenant_id="client-b")
+        second = client.post(
+            "/api/internal/automation/jobs/lead-intake",
+            data=json.dumps(
+                {
+                    "tenant_id": "client-b",
+                    "trigger_id": "trig_lead_b",
+                    "lead": {
+                        "email": "jordan@example.com",
+                        "name": "Jordan B",
+                        "company": "Client B",
+                    },
+                }
+            ),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+        _mock_key(monkeypatch, tenant_id="client-a")
+        duplicate = client.post(
+            "/api/internal/automation/jobs/lead-intake",
+            data=json.dumps(
+                {
+                    "tenant_id": "client-a",
+                    "trigger_id": "trig_lead_a_dup_event",
+                    "lead": {
+                        "email": "jordan@example.com",
+                        "name": "Jordan A2",
+                        "company": "Should Not Cross",
+                    },
+                }
+            ),
+            content_type="application/json",
+            headers={"X-API-Key": "fik_test"},
+        )
+    assert first.status_code == 202
+    assert second.status_code == 202
+    assert duplicate.status_code == 202
+    contact_a = get_lead_contact("client-a", "jordan@example.com")
+    contact_b = get_lead_contact("client-b", "jordan@example.com")
+    assert contact_a["company"] == "Should Not Cross"
+    assert contact_b["company"] == "Client B"
+    assert contact_a["id"] != contact_b["id"]
+    rows = db_optimizer.execute_query(
+        "SELECT client_id, email FROM automation_lead_contacts WHERE email=?",
+        ("jordan@example.com",),
+    )
+    assert len(rows) == 2

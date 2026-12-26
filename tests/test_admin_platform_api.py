@@ -314,6 +314,74 @@ def test_platform_sync_jobs_inbox_read_only(client, monkeypatch):
         assert "refresh_token" not in raw
 
 
+def _seed_receipts():
+    from core.automation_event_ingress import (
+        apply_automation_event_receipts_migration_for_tests,
+        clear_automation_receipts_for_tests,
+    )
+    from core.database_optimization import db_optimizer
+
+    apply_automation_event_receipts_migration_for_tests()
+    clear_automation_receipts_for_tests()
+    for event_id, status in (("evt-unknown", "unknown"), ("evt-done", "completed")):
+        db_optimizer.execute_query(
+            """INSERT INTO automation_event_receipts
+               (source, event_id, event_type, event_version, tenant_id, correlation_id,
+                request_hash, status, error_code)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                "flask-lead-intake",
+                event_id,
+                "automation.lead_intake.requested",
+                1,
+                "client-a",
+                f"corr-{event_id}",
+                "secret-request-hash",
+                status,
+                "WINDMILL_TIMEOUT" if status == "unknown" else None,
+            ),
+            fetch=False,
+        )
+
+
+def test_automation_receipts_requires_operator(client, monkeypatch):
+    _as_operator(monkeypatch, user_id=2)
+    response = client.get("/api/admin/platform/automation-receipts", headers=_auth_headers())
+    assert response.status_code == 403
+
+
+def test_automation_receipts_lists_unknown_by_default(client, monkeypatch):
+    _as_operator(monkeypatch)
+    _seed_receipts()
+
+    response = client.get(
+        "/api/admin/platform/automation-receipts?limit=500", headers=_auth_headers()
+    )
+    assert response.status_code == 200
+    body = json.loads(response.data)["data"]
+    assert body["available"] is True
+    assert body["statuses"] == ["unknown"]
+    assert body["limit"] == 100
+    assert body["total"] == 1
+    assert [item["event_id"] for item in body["items"]] == ["evt-unknown"]
+    assert body["items"][0]["error_code"] == "WINDMILL_TIMEOUT"
+    assert "request_hash" not in body["items"][0]
+    assert "secret-request-hash" not in response.get_data(as_text=True)
+
+
+def test_automation_receipts_ignores_unsupported_status(client, monkeypatch):
+    _as_operator(monkeypatch)
+    _seed_receipts()
+
+    response = client.get(
+        "/api/admin/platform/automation-receipts?status=completed,bogus",
+        headers=_auth_headers(),
+    )
+    body = json.loads(response.data)["data"]
+    assert body["statuses"] == ["completed"]
+    assert [item["event_id"] for item in body["items"]] == ["evt-done"]
+
+
 def test_audit_export_requires_step_up(client, monkeypatch):
     _as_operator(monkeypatch)
     monkeypatch.setenv("ADMIN_STEP_UP_BYPASS_FOR_TESTS", "0")

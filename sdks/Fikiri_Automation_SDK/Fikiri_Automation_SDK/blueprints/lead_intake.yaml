@@ -1,0 +1,35 @@
+id: lead_intake
+version: 1.0.0
+summary: Synthetic lead intake
+workspace_default: fikiri-dev
+windmill_folder: f/lead_management
+flow_path: f/lead_management/lead_intake
+scripts:
+  - f/lead_management/validate_lead
+  - f/lead_management/detect_duplicate
+  - f/lead_management/upsert_synthetic_crm
+  - f/lead_management/qualify_lead
+  - f/lead_management/send_acknowledgment
+  - f/lead_management/notify_owner
+  - f/lead_management/schedule_followup
+  - f/lead_management/record_outcome
+required_local_files:
+  - f/lead_management/folder.meta.yaml
+  - f/lead_management/lead_intake__flow/flow.yaml
+  - f/lead_management/validate_lead.py
+  - f/lead_management/detect_duplicate.py
+  - f/lead_management/upsert_synthetic_crm.py
+  - f/lead_management/qualify_lead.py
+  - f/lead_management/send_acknowledgment.py
+  - f/lead_management/notify_owner.py
+  - f/lead_management/schedule_followup.py
+  - f/lead_management/record_outcome.py
+config:
+  crm_adapter: synthetic
+  email_enabled: false
+  sms_enabled: false
+  schedules_enabled: false
+  triggers_enabled: false
+  ai_qualification: false
+production_activation: false
+external_messages: false
