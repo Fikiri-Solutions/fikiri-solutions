@@ -1,0 +1,32 @@
+{
+  "id": "synthetic_sparkle_clean",
+  "kind": "business",
+  "industry_id": "cleaning_services",
+  "version": 1,
+  "approved": true,
+  "required_fields": [
+    "name",
+    "contact_method",
+    "service_address",
+    "requested_service",
+    "preferred_date"
+  ],
+  "field_labels": {
+    "preferred_date": "preferred date"
+  },
+  "question_stages": [
+    {
+      "missing_any": ["name", "service_address"],
+      "text": "Thanks for reaching out to Sparkle Clean! What's your name and the service address?"
+    },
+    {
+      "missing_any": ["requested_service"],
+      "text": "Thanks, {name}. What cleaning service do you need?"
+    },
+    {
+      "missing_any": ["preferred_date"],
+      "text": "Thanks, {name}. What date works best for you?"
+    }
+  ],
+  "next_action_when_complete": "owner_schedule_review"
+}

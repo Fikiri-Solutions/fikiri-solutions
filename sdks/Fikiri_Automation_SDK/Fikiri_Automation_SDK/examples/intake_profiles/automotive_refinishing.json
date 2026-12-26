@@ -1,0 +1,76 @@
+{
+  "id": "automotive_refinishing",
+  "kind": "industry",
+  "version": 1,
+  "approved": true,
+  "tone": "friendly",
+  "ttl_seconds": 86400,
+  "reminder_after_seconds": 3600,
+  "required_fields": [
+    "name",
+    "contact_method",
+    "vehicle_year",
+    "vehicle_make",
+    "vehicle_model",
+    "requested_service"
+  ],
+  "channel_provides": ["contact_method"],
+  "field_labels": {
+    "name": "name",
+    "contact_method": "contact method",
+    "vehicle_year": "vehicle year",
+    "vehicle_make": "vehicle make",
+    "vehicle_model": "vehicle model",
+    "requested_service": "requested service"
+  },
+  "field_rules": {
+    "vehicle_year": {"type": "year"}
+  },
+  "extractors": [
+    {"type": "year", "field": "vehicle_year"},
+    {
+      "type": "tokens_after_year",
+      "year_field": "vehicle_year",
+      "token_fields": ["vehicle_make", "vehicle_model"]
+    },
+    {
+      "type": "leading_name",
+      "field": "name",
+      "skip": ["hey", "hi", "hello", "thanks", "just"]
+    },
+    {
+      "type": "contains_map",
+      "field": "requested_service",
+      "map": {
+        "front bumper": "Front bumper repaint",
+        "entire": "Full vehicle repaint",
+        "whole car": "Full vehicle repaint",
+        "whole vehicle": "Full vehicle repaint"
+      }
+    }
+  ],
+  "question_stages": [
+    {
+      "missing_any": ["name", "vehicle_year", "vehicle_make", "vehicle_model"],
+      "prompts": [
+        {
+          "missing_all": ["name", "vehicle_year"],
+          "text": "Thanks for reaching out! What's your name, and what's the year, make and model of your vehicle?"
+        },
+        {
+          "missing_any": ["vehicle_year", "vehicle_make", "vehicle_model"],
+          "text": "Thanks for reaching out! What's the year, make and model of your vehicle?"
+        },
+        {
+          "missing_any": ["name"],
+          "text": "Thanks for reaching out! What's your name?"
+        }
+      ]
+    },
+    {
+      "missing_any": ["requested_service"],
+      "text": "Thanks, {name}. Are you looking to repaint the entire vehicle or repair a specific area?"
+    }
+  ],
+  "next_action_when_complete": "owner_estimate_review"
+}

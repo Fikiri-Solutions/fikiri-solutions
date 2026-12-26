@@ -1,0 +1,33 @@
+{
+  "id": "cleaning_services",
+  "kind": "industry",
+  "version": 1,
+  "approved": true,
+  "tone": "friendly",
+  "ttl_seconds": 86400,
+  "reminder_after_seconds": 3600,
+  "required_fields": [
+    "name",
+    "contact_method",
+    "service_address",
+    "requested_service"
+  ],
+  "channel_provides": ["contact_method"],
+  "field_labels": {
+    "name": "name",
+    "contact_method": "contact method",
+    "service_address": "service address",
+    "requested_service": "requested service"
+  },
+  "question_stages": [
+    {
+      "missing_any": ["name", "service_address"],
+      "text": "Thanks for reaching out! What's your name and the service address?"
+    },
+    {
+      "missing_any": ["requested_service"],
+      "text": "Thanks, {name}. What cleaning service do you need?"
+    }
+  ],
+  "next_action_when_complete": "owner_schedule_review"
+}

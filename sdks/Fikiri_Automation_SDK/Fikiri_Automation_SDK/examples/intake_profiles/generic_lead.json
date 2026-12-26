@@ -1,0 +1,22 @@
+{
+  "id": "generic_lead",
+  "kind": "industry",
+  "version": 1,
+  "approved": true,
+  "tone": "professional",
+  "ttl_seconds": 86400,
+  "reminder_after_seconds": 3600,
+  "required_fields": ["name", "email"],
+  "channel_provides": [],
+  "field_labels": {
+    "name": "full name",
+    "email": "email address"
+  },
+  "field_rules": {
+    "email": {"type": "email"}
+  },
+  "extractors": [
+    {"type": "regex", "field": "email", "pattern": "[^@\\s]+@[^@\\s]+\\.[^@\\s]+", "normalize": "lower"}
+  ],
+  "next_action_when_complete": "continue_workflow"
+}
