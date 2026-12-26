@@ -82,7 +82,7 @@ export const Contact: React.FC = () => {
               </h1>
               <p className="font-serif text-lg text-white/70 mb-2">
                 {isReferral
-                  ? 'Introducing a business? Add your details and theirs below, and we’ll take it from there.'
+                  ? 'Introducing a business? Add your details and theirs below. Only share their contact details if they’ve agreed to hear from us.'
                   : 'Questions, feedback, or a demo? We’ll get back to you soon.'}
               </p>
               <p className="font-serif text-sm text-white/55 mb-3">

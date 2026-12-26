@@ -60,6 +60,9 @@ export default function ReferralsPage() {
                 For current Fikiri clients. Introduce a business that needs a website, a system, or automation,
                 and choose how you are rewarded once their project is paid.
               </p>
+              <p className="mt-3 max-w-2xl font-serif text-sm text-white/55">
+                Only share someone’s contact details if they’ve agreed to hear from us.
+              </p>
               <div className="mt-7">
                 <Button to={INTRODUCE_HREF}>Introduce a business</Button>
               </div>

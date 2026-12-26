@@ -49,6 +49,7 @@ describe('Referrals page', () => {
     expect(within(row).getByText('$170')).toBeInTheDocument()
 
     expect(screen.getByText(/paid in full/i)).toBeInTheDocument()
+    expect(screen.getByText(/agreed to hear from us/i)).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: /step/i })).toBeNull()
 
     const links = screen.getAllByRole('link', { name: 'Introduce a business' })

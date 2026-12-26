@@ -142,6 +142,21 @@ def submit_contact():
             200,
         )
 
+    # Shares the per-IP public form allowance with /api/intake.
+    rl = check_public_intake_rate_limit(request.remote_addr or "")
+    if not rl.allowed:
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Too many submissions. Please try again later.",
+                    "error_code": "RATE_LIMIT_EXCEEDED",
+                    "retry_after": rl.retry_after,
+                }
+            ),
+            429,
+        )
+
     name = _truncate(data.get("name") or "", CONTACT_LIMITS["name"])
     email = _truncate(data.get("email") or "", CONTACT_LIMITS["email"])
     phone = _truncate(data.get("phone") or "", CONTACT_LIMITS["phone"])

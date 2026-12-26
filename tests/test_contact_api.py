@@ -12,6 +12,7 @@ from flask import Flask
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.contact_api import contact_bp
+from core.rate_limiter import RateLimitResult
 
 
 class TestContactApi(unittest.TestCase):
@@ -20,6 +21,36 @@ class TestContactApi(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.app.register_blueprint(contact_bp)
         self.client = self.app.test_client()
+        rl_patcher = patch(
+            "core.contact_api.check_public_intake_rate_limit",
+            return_value=RateLimitResult(allowed=True, remaining=9, reset_time=0),
+        )
+        rl_patcher.start()
+        self.addCleanup(rl_patcher.stop)
+
+    @patch("core.contact_api.db_optimizer")
+    @patch("core.lead_form_notifications.send_lead_slack_notification")
+    @patch("core.contact_api._send_contact_email")
+    def test_submit_contact_rate_limited_returns_429_without_sending(
+        self, mock_send, mock_slack, mock_db
+    ):
+        with patch(
+            "core.contact_api.check_public_intake_rate_limit",
+            return_value=RateLimitResult(
+                allowed=False, remaining=0, reset_time=0, retry_after=1200
+            ),
+        ):
+            response = self.client.post(
+                "/api/contact",
+                json={"name": "Jane Smith", "email": "jane@example.com", "message": "Hi there"},
+            )
+        self.assertEqual(response.status_code, 429)
+        data = json.loads(response.data)
+        self.assertFalse(data.get("success"))
+        self.assertEqual(data.get("error_code"), "RATE_LIMIT_EXCEEDED")
+        mock_send.assert_not_called()
+        mock_slack.assert_not_called()
+        mock_db.execute_query.assert_not_called()
 
     @patch("core.contact_api.CONTACT_FROM_EMAIL", "noreply@test.com")
     @patch("core.contact_api.CONTACT_TO_EMAIL", "info@test.com")

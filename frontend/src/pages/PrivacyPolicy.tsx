@@ -60,7 +60,7 @@ const PrivacyPolicy: React.FC = () => {
             <div className="prose prose-invert max-w-none">
               <p className="text-gray-300 mb-6">
                 <strong>Effective Date:</strong> October 18, 2025<br />
-                <strong>Last Updated:</strong> December 19, 2026
+                <strong>Last Updated:</strong> December 26, 2026
               </p>
 
               <section className="mb-8">
@@ -87,6 +87,7 @@ const PrivacyPolicy: React.FC = () => {
                 <ul className="list-disc list-inside text-gray-300 mb-4 space-y-2">
                   <li><strong>Account Information:</strong> Email address, name, password, and profile preferences</li>
                   <li><strong>Contact and intake forms:</strong> Details you submit when you contact us or request a demo (for example, name, email, company, and message content)</li>
+                  <li><strong>Referrals:</strong> When you introduce another business, the contact details you share for that person. Please share them only with their agreement. We use them only to reach out about the introduction, and that person can ask us to stop contacting them or delete their details at any time.</li>
                   <li><strong>Billing information:</strong> Payment and subscription details processed by our payment provider (we do not store full payment card numbers on our servers when Stripe or a similar processor handles checkout)</li>
                   <li><strong>Gmail and Google account data (when you connect Google):</strong> With your explicit consent through Google&apos;s OAuth screens, we may access categories of data needed to run the Service, including your Google Account email address; basic profile details you have made available to the app (such as name or profile photo, depending on what you grant); email message content, headers, metadata, and thread identifiers; labels and organization data; and permissions needed to read, send, modify, or organize mail in Gmail as described at connect time. We only request the scopes necessary for the features you use.</li>
                   <li><strong>Communications:</strong> Messages you send through the Service, support channels, or our site chat</li>
