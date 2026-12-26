@@ -381,7 +381,7 @@ def gmail_callback():
             'redirect_uri': GOOGLE_REDIRECT_URI
         }
         
-        response = requests.post('https://oauth2.googleapis.com/token', data=token_data)
+        response = requests.post('https://oauth2.googleapis.com/token', data=token_data, timeout=30)
         token_response = response.json()
         
         if 'error' in token_response:

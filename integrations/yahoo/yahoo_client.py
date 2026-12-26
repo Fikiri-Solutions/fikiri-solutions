@@ -62,7 +62,7 @@ class YahooOAuth2Client:
             'client_secret': self.client_secret
         }
         
-        response = requests.post(self.token_url, data=data, auth=(self.client_id, self.client_secret))
+        response = requests.post(self.token_url, data=data, auth=(self.client_id, self.client_secret), timeout=30)
         response.raise_for_status()
         
         token_data = response.json()
@@ -86,7 +86,7 @@ class YahooOAuth2Client:
             'client_secret': self.client_secret
         }
         
-        response = requests.post(self.token_url, data=data, auth=(self.client_id, self.client_secret))
+        response = requests.post(self.token_url, data=data, auth=(self.client_id, self.client_secret), timeout=30)
         response.raise_for_status()
         
         token_data = response.json()

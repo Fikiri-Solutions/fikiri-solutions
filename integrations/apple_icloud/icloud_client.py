@@ -107,7 +107,7 @@ class AppleiCloudProvider:
                         'filterBy': [],
                         'sortBy': []
                     }
-                }
+                }, timeout=30
             )
             
             if response.status_code == 200:
@@ -165,7 +165,7 @@ class AppleiCloudProvider:
             response = requests.post(
                 f"{self.base_url}/public/records/query",
                 headers=headers,
-                json=query_data
+                json=query_data, timeout=30
             )
             response.raise_for_status()
             
@@ -225,7 +225,7 @@ class AppleiCloudProvider:
                             'record': message_record
                         }
                     ]
-                }
+                }, timeout=30
             )
             response.raise_for_status()
             
@@ -264,7 +264,7 @@ class AppleiCloudProvider:
             response = requests.post(
                 f"{self.base_url}/public/records/query",
                 headers=headers,
-                json=query_data
+                json=query_data, timeout=30
             )
             response.raise_for_status()
             
@@ -317,7 +317,7 @@ class AppleiCloudProvider:
             response = requests.post(
                 f"{self.base_url}/public/records/query",
                 headers=headers,
-                json=query_data
+                json=query_data, timeout=30
             )
             response.raise_for_status()
             
@@ -378,7 +378,7 @@ class AppleiCloudProvider:
                             'record': event_record
                         }
                     ]
-                }
+                }, timeout=30
             )
             response.raise_for_status()
             
@@ -400,7 +400,7 @@ class AppleiCloudProvider:
                 return {}
             
             # Get user info from CloudKit
-            response = requests.get(f"{self.base_url}/public/users/current", headers=headers)
+            response = requests.get(f"{self.base_url}/public/users/current", headers=headers, timeout=30)
             response.raise_for_status()
             
             user_data = response.json()

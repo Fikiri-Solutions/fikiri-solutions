@@ -164,7 +164,7 @@ class OutlookProvider(EmailServiceProvider):
             # Test the connection
             response = requests.get(
                 'https://graph.microsoft.com/v1.0/me',
-                headers=headers
+                headers=headers, timeout=30
             )
             
             if response.status_code == 200:
@@ -196,7 +196,7 @@ class OutlookProvider(EmailServiceProvider):
             
             response = requests.get(
                 f'https://graph.microsoft.com/v1.0/me/messages?$top={limit}&$orderby=receivedDateTime desc',
-                headers=headers
+                headers=headers, timeout=30
             )
             
             if response.status_code == 200:
@@ -255,7 +255,7 @@ class OutlookProvider(EmailServiceProvider):
             response = requests.post(
                 'https://graph.microsoft.com/v1.0/me/sendMail',
                 headers=headers,
-                json=message_data
+                json=message_data, timeout=30
             )
             
             return response.status_code == 202

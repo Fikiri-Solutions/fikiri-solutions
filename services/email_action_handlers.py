@@ -62,7 +62,7 @@ class EmailActionHandler:
             response = requests.post(
                 f'https://gmail.googleapis.com/gmail/v1/users/me/messages/{email_id}/modify',
                 headers=headers,
-                json=data
+                json=data, timeout=30
             )
             
             if response.status_code == 200:
@@ -110,7 +110,7 @@ class EmailActionHandler:
             # Get email details
             email_response = requests.get(
                 f'https://gmail.googleapis.com/gmail/v1/users/me/messages/{email_id}',
-                headers=headers
+                headers=headers, timeout=30
             )
             
             if email_response.status_code != 200:
@@ -147,7 +147,7 @@ Subject: {subject}
             send_response = requests.post(
                 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
                 headers=headers,
-                json=message_data
+                json=message_data, timeout=30
             )
             
             if send_response.status_code == 200:
@@ -213,7 +213,7 @@ Subject: {subject}
             response = requests.post(
                 f'https://gmail.googleapis.com/gmail/v1/users/me/messages/{email_id}/modify',
                 headers=headers,
-                json=data
+                json=data, timeout=30
             )
             
             if response.status_code == 200:
@@ -261,7 +261,7 @@ Subject: {subject}
             
             email_response = requests.get(
                 f'https://gmail.googleapis.com/gmail/v1/users/me/messages/{email_id}',
-                headers=headers
+                headers=headers, timeout=30
             )
             
             if email_response.status_code != 200:
@@ -293,7 +293,7 @@ Subject: {subject}
             send_response = requests.post(
                 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
                 headers=headers,
-                json=message_data
+                json=message_data, timeout=30
             )
             
             if send_response.status_code == 200:
@@ -341,7 +341,7 @@ Subject: {subject}
             # Get existing labels
             response = requests.get(
                 'https://gmail.googleapis.com/gmail/v1/users/me/labels',
-                headers=headers
+                headers=headers, timeout=30
             )
             
             if response.status_code == 200:
@@ -362,7 +362,7 @@ Subject: {subject}
                 create_response = requests.post(
                     'https://gmail.googleapis.com/gmail/v1/users/me/labels',
                     headers=headers,
-                    json=label_data
+                    json=label_data, timeout=30
                 )
                 
                 if create_response.status_code == 200:

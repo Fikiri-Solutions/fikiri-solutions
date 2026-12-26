@@ -44,7 +44,7 @@ class MailchimpProvider:
         
         try:
             # Test API connection by getting account info
-            response = requests.get(f"{self.base_url}/", headers=self.headers)
+            response = requests.get(f"{self.base_url}/", headers=self.headers, timeout=30)
             response.raise_for_status()
             
             self.authenticated = True
@@ -61,7 +61,7 @@ class MailchimpProvider:
             return {}
         
         try:
-            response = requests.get(f"{self.base_url}/", headers=self.headers)
+            response = requests.get(f"{self.base_url}/", headers=self.headers, timeout=30)
             response.raise_for_status()
             
             data = response.json()
@@ -84,7 +84,7 @@ class MailchimpProvider:
             return []
         
         try:
-            response = requests.get(f"{self.base_url}/lists", headers=self.headers)
+            response = requests.get(f"{self.base_url}/lists", headers=self.headers, timeout=30)
             response.raise_for_status()
             
             data = response.json()
@@ -139,7 +139,7 @@ class MailchimpProvider:
             subscriber_hash = hashlib.md5(email.lower().encode()).hexdigest()
             
             url = f"{self.base_url}/lists/{self.list_id}/members/{subscriber_hash}"
-            response = requests.put(url, headers=self.headers, json=subscriber_data)
+            response = requests.put(url, headers=self.headers, json=subscriber_data, timeout=30)
             response.raise_for_status()
             
             logger.info(f"✅ Added subscriber to Mailchimp: {email}")
@@ -165,7 +165,7 @@ class MailchimpProvider:
                 'status': 'subscribed'
             }
             
-            response = requests.get(url, headers=self.headers, params=params)
+            response = requests.get(url, headers=self.headers, params=params, timeout=30)
             response.raise_for_status()
             
             data = response.json()
@@ -214,7 +214,7 @@ class MailchimpProvider:
             }
             
             response = requests.post(f"{self.base_url}/campaigns", 
-                                   headers=self.headers, json=campaign_data)
+                                   headers=self.headers, json=campaign_data, timeout=30)
             response.raise_for_status()
             
             campaign_id = response.json()['id']
@@ -228,7 +228,7 @@ class MailchimpProvider:
             
             content_response = requests.put(
                 f"{self.base_url}/campaigns/{campaign_id}/content",
-                headers=self.headers, json=content_data
+                headers=self.headers, json=content_data, timeout=30
             )
             content_response.raise_for_status()
             
@@ -246,7 +246,7 @@ class MailchimpProvider:
         
         try:
             response = requests.post(f"{self.base_url}/campaigns/{campaign_id}/actions/send",
-                                   headers=self.headers)
+                                   headers=self.headers, timeout=30)
             response.raise_for_status()
             
             logger.info(f"✅ Sent Mailchimp campaign: {campaign_id}")
@@ -269,7 +269,7 @@ class MailchimpProvider:
                 'sort_dir': 'DESC'
             }
             
-            response = requests.get(url, headers=self.headers, params=params)
+            response = requests.get(url, headers=self.headers, params=params, timeout=30)
             response.raise_for_status()
             
             data = response.json()
@@ -315,7 +315,7 @@ class MailchimpProvider:
             }
             
             response = requests.post(f"{self.base_url}/automations",
-                                   headers=self.headers, json=automation_data)
+                                   headers=self.headers, json=automation_data, timeout=30)
             response.raise_for_status()
             
             automation_id = response.json()['id']
@@ -335,7 +335,7 @@ class MailchimpProvider:
             url = f"{self.base_url}/automations"
             params = {'count': limit}
             
-            response = requests.get(url, headers=self.headers, params=params)
+            response = requests.get(url, headers=self.headers, params=params, timeout=30)
             response.raise_for_status()
             
             data = response.json()
@@ -368,7 +368,7 @@ class MailchimpProvider:
         
         try:
             # Get account overview
-            response = requests.get(f"{self.base_url}/", headers=self.headers)
+            response = requests.get(f"{self.base_url}/", headers=self.headers, timeout=30)
             response.raise_for_status()
             
             account_data = response.json()
@@ -376,7 +376,7 @@ class MailchimpProvider:
             # Get recent campaigns for analytics
             campaigns_response = requests.get(f"{self.base_url}/campaigns", 
                                             headers=self.headers, 
-                                            params={'count': 100})
+                                            params={'count': 100}, timeout=30)
             campaigns_response.raise_for_status()
             
             campaigns_data = campaigns_response.json()

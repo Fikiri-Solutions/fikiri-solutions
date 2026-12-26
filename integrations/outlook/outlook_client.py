@@ -68,7 +68,7 @@ class MicrosoftGraphProvider:
         }
         
         try:
-            response = requests.post(token_url, data=data)
+            response = requests.post(token_url, data=data, timeout=30)
             response.raise_for_status()
             
             token_data = response.json()
@@ -99,7 +99,7 @@ class MicrosoftGraphProvider:
         }
         
         try:
-            response = requests.post(token_url, data=data)
+            response = requests.post(token_url, data=data, timeout=30)
             response.raise_for_status()
             
             token_data = response.json()
@@ -163,7 +163,7 @@ class MicrosoftGraphProvider:
             if not headers:
                 return False
             
-            response = requests.get(f"{self.base_url}/me", headers=headers)
+            response = requests.get(f"{self.base_url}/me", headers=headers, timeout=30)
             return response.status_code == 200
             
         except Exception as e:
@@ -188,7 +188,7 @@ class MicrosoftGraphProvider:
                 '$select': 'id,subject,from,receivedDateTime,bodyPreview,isRead,hasAttachments'
             }
             
-            response = requests.get(url, headers=headers, params=params)
+            response = requests.get(url, headers=headers, params=params, timeout=30)
             response.raise_for_status()
             
             data = response.json()
@@ -244,7 +244,7 @@ class MicrosoftGraphProvider:
             }
             
             url = f"{self.base_url}/me/sendMail"
-            response = requests.post(url, headers=headers, json=message)
+            response = requests.post(url, headers=headers, json=message, timeout=30)
             response.raise_for_status()
             
             logger.info("Message sent via Microsoft Graph to %s", to)
@@ -272,7 +272,7 @@ class MicrosoftGraphProvider:
                 '$select': 'id,subject,start,end,location,attendees'
             }
             
-            response = requests.get(url, headers=headers, params=params)
+            response = requests.get(url, headers=headers, params=params, timeout=30)
             response.raise_for_status()
             
             data = response.json()
@@ -315,7 +315,7 @@ class MicrosoftGraphProvider:
                 '$select': 'id,displayName,emailAddresses,phoneNumbers'
             }
             
-            response = requests.get(url, headers=headers, params=params)
+            response = requests.get(url, headers=headers, params=params, timeout=30)
             response.raise_for_status()
             
             data = response.json()
@@ -375,7 +375,7 @@ class MicrosoftGraphProvider:
                 event['location'] = {'displayName': location}
             
             url = f"{self.base_url}/me/events"
-            response = requests.post(url, headers=headers, json=event)
+            response = requests.post(url, headers=headers, json=event, timeout=30)
             response.raise_for_status()
             
             logger.info("Calendar event created via Microsoft Graph: %s", subject)
@@ -395,7 +395,7 @@ class MicrosoftGraphProvider:
             if not headers:
                 return {}
             
-            response = requests.get(f"{self.base_url}/me", headers=headers)
+            response = requests.get(f"{self.base_url}/me", headers=headers, timeout=30)
             response.raise_for_status()
             
             user_data = response.json()

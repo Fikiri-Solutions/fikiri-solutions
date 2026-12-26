@@ -20,6 +20,7 @@ from crm.service import (
     lead_row_to_public_dict,
     lead_dataclass_to_public_dict,
 )
+from core.csv_safety import csv_safe_cell
 from core.database_optimization import db_optimizer
 try:
     from core.ai_budget_guardrails import ai_budget_guardrails
@@ -211,7 +212,7 @@ def export_leads_csv():
     for lead in leads:
         if hasattr(lead, 'id'):
             created = lead.created_at.isoformat() if hasattr(lead.created_at, 'isoformat') else str(getattr(lead, 'created_at', ''))
-            writer.writerow([
+            writer.writerow([csv_safe_cell(cell) for cell in (
                 getattr(lead, 'id', ''),
                 getattr(lead, 'name', '') or '',
                 getattr(lead, 'email', '') or '',
@@ -221,13 +222,13 @@ def export_leads_csv():
                 getattr(lead, 'stage', '') or '',
                 getattr(lead, 'score', '') or '',
                 created,
-            ])
+            )])
         else:
             lead_dict = dict(lead) if hasattr(lead, 'keys') else lead
             created = lead_dict.get('created_at')
             if hasattr(created, 'isoformat'):
                 created = created.isoformat()
-            writer.writerow([
+            writer.writerow([csv_safe_cell(cell) for cell in (
                 lead_dict.get('id', ''),
                 lead_dict.get('name', '') or '',
                 lead_dict.get('email', '') or '',
@@ -237,7 +238,7 @@ def export_leads_csv():
                 lead_dict.get('stage', '') or '',
                 lead_dict.get('score', '') or '',
                 created or '',
-            ])
+            )])
 
     response = Response(output.getvalue(), mimetype='text/csv')
     response.headers['Content-Disposition'] = 'attachment; filename=leads.csv'
@@ -2931,12 +2932,12 @@ def export_workflow_table():
     else:
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow(columns)
+        writer.writerow([csv_safe_cell(col) for col in columns])
         for row in rows:
             if isinstance(row, dict):
-                writer.writerow([row.get(col, '') for col in columns])
+                writer.writerow([csv_safe_cell(row.get(col, '')) for col in columns])
             else:
-                writer.writerow(row)
+                writer.writerow([csv_safe_cell(cell) for cell in row])
         content = output.getvalue()
         content_bytes = content.encode('utf-8')
         content_type = 'text/csv'

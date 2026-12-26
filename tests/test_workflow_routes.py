@@ -78,6 +78,30 @@ class TestWorkflowRoutes(unittest.TestCase):
         self.assertTrue(mock_db.execute_query.called)
         self.assertTrue(mock_crm.add_lead_activity.called)
 
+    @patch('routes.business.get_current_user_id')
+    @patch('routes.business.db_optimizer')
+    @patch('routes.business.automation_safety_manager')
+    @patch('routes.business.enhanced_crm_service')
+    def test_table_export_csv_neutralizes_formulas(self, mock_crm, mock_safety, mock_db, mock_user_id):
+        mock_user_id.return_value = 1
+        mock_db.table_exists.return_value = False
+        mock_safety.check_rate_limits.return_value = {"allowed": True}
+
+        response = self.client.post('/api/workflows/tables/export', json={
+            "name": "leads",
+            "columns": ["name", "score"],
+            "rows": [
+                ['=HYPERLINK("https://evil.test","Click")', -5],
+                {"name": "@SUM(A1:A2)", "score": 3},
+            ],
+            "format": "csv",
+        })
+
+        self.assertEqual(response.status_code, 200)
+        lines = response.data.decode('utf-8').splitlines()
+        self.assertEqual(lines[1], '"\'=HYPERLINK(""https://evil.test"",""Click"")",-5')
+        self.assertEqual(lines[2], "'@SUM(A1:A2),3")
+
 
 if __name__ == '__main__':
     unittest.main()
