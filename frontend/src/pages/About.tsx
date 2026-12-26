@@ -10,11 +10,13 @@ import { MarketingChatWidget } from '../components/MarketingChatWidget'
 import { publicMedia } from '../lib/publicMedia'
 import { cn } from '../lib/utils'
 import { PageMeta } from '../components/PageMeta'
+import { CONSULTING_SERVICES } from '../lib/consultingCatalog'
 
 type ServiceCard = {
   id: string
   imageSrc: string
   imageAlt: string
+  imageFit: 'cover' | 'contain'
   title: string
   teaser: string
   details: {
@@ -23,81 +25,38 @@ type ServiceCard = {
   }
 }
 
-const serviceCards: ServiceCard[] = [
-  {
-    id: 'email-automation',
-    imageSrc: publicMedia.about.serviceEmail,
-    imageAlt: 'Abstract illustration suggesting automated email workflows',
-    title: 'Email Automation',
-    teaser:
-      'Turn inbound mail into sorted threads, clear priorities, and faster replies—without hiring another inbox role.',
+const screenServiceIds = new Set(['websites', 'custom-software', 'automation', 'ai', 'growth'])
+
+const serviceCards: ServiceCard[] = CONSULTING_SERVICES.map((service) => {
+  const isScreen = screenServiceIds.has(service.id)
+  return {
+    id: service.id,
+    imageSrc: publicMedia.about.services[service.id as keyof typeof publicMedia.about.services],
+    imageAlt: isScreen ? `${service.name} screen` : `${service.name} photo`,
+    imageFit: isScreen ? 'contain' : 'cover',
+    title: service.name,
+    teaser: service.description,
     details: {
-      bullets: [
-        'Classify and route messages so urgent client work surfaces first.',
-        'Draft and structure responses your team can send in one click.',
-        'Reduce repeat questions with consistent follow-up and templates.',
-        'Works alongside Gmail and Outlook-style workflows your staff already use.',
-      ],
-      closing:
-        'Goal: fewer missed leads, less manual triage, and more time on revenue work—not inbox housekeeping.',
+      bullets: [service.deliverables, service.expect],
+      closing: service.headline,
     },
-  },
-  {
-    id: 'crm-management',
-    imageSrc: publicMedia.about.serviceCrm,
-    imageAlt: 'Abstract illustration suggesting customer records and pipeline visibility',
-    title: 'CRM Management',
-    teaser:
-      'One place for contacts, conversations, and next steps—so nothing falls through when the week gets busy.',
-    details: {
-      bullets: [
-        'Keep leads and customers tied to real activity, not scattered spreadsheets.',
-        'See stages and ownership so everyone knows who follows up and when.',
-        'Merge duplicates and keep email as the stable identity across tools.',
-        'Lightweight enough for small teams; structured enough as you grow.',
-      ],
-      closing:
-        'We are not selling “enterprise CRM consulting”—we give operators a practical system that matches how they actually sell and serve.',
-    },
-  },
-  {
-    id: 'ai-assistant',
-    imageSrc: publicMedia.about.serviceAi,
-    imageAlt: 'Abstract illustration suggesting an AI copilot for business tasks',
-    title: 'AI Assistant',
-    teaser:
-      'Context-aware help for your workflows—summaries, next actions, and answers grounded in how Fikiri runs.',
-    details: {
-      bullets: [
-        'Ask about leads, follow-ups, and process questions without generic filler.',
-        'Get concise summaries and suggestions aligned with your automation setup.',
-        'Stay inside sensible limits: helpful output, not endless generic essays.',
-        'Complements email + CRM automation instead of replacing your judgment.',
-      ],
-      closing:
-        'Think copilot for daily operations: faster clarity, not a chatbot that guesses your business.',
-    },
-  },
-]
+  }
+})
 
 const processSteps = [
   {
-    num: '01',
     title: 'Understand the workflow',
     body: 'We map the actual process, not the idealized one.',
   },
   {
-    num: '02',
     title: 'Find the friction',
     body: 'We identify delays, handoff problems, repetitive admin, missed follow-up, and disconnected systems.',
   },
   {
-    num: '03',
     title: 'Build around the business',
     body: 'We design automation, CRM, AI, or software around the existing operation.',
   },
   {
-    num: '04',
     title: 'Refine and hand off',
     body: 'We test, simplify, document, and leave the business with something the team can actually use.',
   },
@@ -184,57 +143,21 @@ function AboutHeroMotif() {
 }
 
 function ProcessTimeline() {
-  const reduceMotion = useReducedMotion()
-
   return (
-    <ol className="relative grid grid-cols-1 gap-7 md:grid-cols-4 md:gap-6">
-      {/* Desktop connector line */}
-      <div
-        className="pointer-events-none absolute left-0 right-0 top-[1.125rem] hidden h-px md:block"
-        aria-hidden
-      >
-        <motion.div
-          className="h-full origin-left bg-gradient-to-r from-orange-500/70 via-amber-500/50 to-orange-500/20"
-          initial={reduceMotion ? false : { scaleX: 0 }}
-          whileInView={{ scaleX: 1 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: reduceMotion ? 0 : 0.9, ease: EASE, delay: 0.1 }}
-        />
-      </div>
-
+    <div className="grid grid-cols-1 gap-7 md:grid-cols-4 md:gap-6">
       {processSteps.map((step, index) => (
-        <Reveal key={step.num} direction="up" delay={0.08 + index * 0.1} distance={12}>
-          <li className="relative flex gap-3.5 md:flex-col md:gap-3">
-            {/* Mobile vertical connector */}
-            {index < processSteps.length - 1 && (
-              <span
-                className="absolute left-[0.9rem] top-9 bottom-[-1.25rem] w-px bg-gradient-to-b from-orange-500/50 to-orange-500/10 md:hidden"
-                aria-hidden
-              />
-            )}
-            <motion.span
-              className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-orange-400/40 bg-[#1c1510] text-[11px] font-semibold tracking-wide text-orange-300 shadow-[0_0_16px_rgba(231,100,28,0.25)]"
-              initial={reduceMotion ? false : { boxShadow: '0 0 0 rgba(231,100,28,0)' }}
-              whileInView={{
-                boxShadow: '0 0 16px rgba(231,100,28,0.35)',
-              }}
-              viewport={{ once: true, amount: 0.6 }}
-              transition={{ duration: 0.45, delay: reduceMotion ? 0 : 0.15 + index * 0.12 }}
-            >
-              {step.num}
-            </motion.span>
-            <div className="min-w-0 pt-0.5 md:pt-1">
-              <h3 className="font-serif text-base font-medium tracking-tight text-white sm:text-xl">
-                {step.title}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-white/70 sm:mt-2 sm:text-[0.95rem]">
-                {step.body}
-              </p>
-            </div>
-          </li>
+        <Reveal key={step.title} direction="up" delay={0.08 + index * 0.1} distance={12}>
+          <article>
+            <h3 className="font-serif text-base font-medium tracking-tight text-white sm:text-xl">
+              {step.title}
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-white/70 sm:mt-2 sm:text-[0.95rem]">
+              {step.body}
+            </p>
+          </article>
         </Reveal>
       ))}
-    </ol>
+    </div>
   )
 }
 
@@ -364,12 +287,12 @@ export const About: React.FC = () => {
                 The systems we build around that process
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
-                Different businesses need different combinations. We use the pieces that solve the
-                actual workflow problem.
+                Most work starts as customer growth, business operations, or an intelligent system.
+                Different businesses need different combinations of the services below.
               </p>
             </Reveal>
 
-            <div className="mt-8 grid grid-cols-1 items-start gap-6 sm:gap-8 md:mt-10 md:grid-cols-3">
+            <div className="mt-8 grid grid-cols-1 items-start gap-6 sm:gap-8 md:mt-10 md:grid-cols-2 xl:grid-cols-3">
               {serviceCards.map((card, index) => {
                 const isOpen = openServiceId === card.id
                 const panelId = `${card.id}-panel`
@@ -390,11 +313,19 @@ export const About: React.FC = () => {
                     >
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-orange-500/5 via-amber-500/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                       {/* Portrait crop only in 3-col layout — avoid overly tall single-column cards */}
-                      <div className="relative aspect-[4/3] min-h-[160px] w-full md:aspect-[3/4] md:min-h-[280px]">
+                      <div
+                        className={cn(
+                          'relative aspect-[4/3] min-h-[160px] w-full',
+                          card.imageFit === 'contain' && 'bg-[#f6f1e7]'
+                        )}
+                      >
                         <img
                           src={card.imageSrc}
                           alt={card.imageAlt}
-                          className="absolute inset-0 h-full w-full object-cover object-center"
+                          className={cn(
+                            'absolute inset-0 h-full w-full object-center',
+                            card.imageFit === 'contain' ? 'object-contain' : 'object-cover'
+                          )}
                           loading="lazy"
                           decoding="async"
                         />
@@ -499,10 +430,7 @@ export const About: React.FC = () => {
                       index >= 2 && 'md:border-b-0'
                     )}
                   >
-                    <p className="text-[11px] font-semibold tracking-[0.16em] text-orange-300/80">
-                      {String(index + 1).padStart(2, '0')}
-                    </p>
-                    <h3 className="mt-2 font-serif text-lg font-medium tracking-tight text-white sm:text-xl">
+                    <h3 className="font-serif text-lg font-medium tracking-tight text-white sm:text-xl">
                       {principle.title}
                     </h3>
                     <p className="mt-2 max-w-md text-sm leading-relaxed text-white/70 sm:text-[0.95rem]">
@@ -566,7 +494,7 @@ export const About: React.FC = () => {
                 <span className="hidden text-orange-400/40 sm:inline" aria-hidden>
                   ·
                 </span>
-                <span>AI automation &amp; software consulting</span>
+                <span>Technology consulting, custom software, and automation</span>
                 <span className="hidden text-orange-400/40 sm:inline" aria-hidden>
                   ·
                 </span>

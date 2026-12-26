@@ -27,14 +27,15 @@ function CallToAction() {
             Next Step
           </p>
           <h2 className="mt-3 font-serif text-3xl font-medium tracking-tight text-white sm:text-4xl lg:text-5xl">
-            Ready to map your workflow?
+            Tell us one problem you'd like to solve.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
-            Start with a practical conversation about where automation, CRM, or AI can help your business.
+            Tell us what you need. We’ll review your workflow and discuss the right next step, whether that is a
+            focused improvement, a custom build or an existing solution.
           </p>
           <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <Button to="/intake" className="w-full sm:w-auto">
-              Start a workflow conversation
+              Discuss your project
             </Button>
             <Button
               to="/pricing"
@@ -92,8 +93,11 @@ function Sitemap() {
       <div>
         <SitemapHeading>Product</SitemapHeading>
         <SitemapLinks>
+          <SitemapLink to="/#services">Services</SitemapLink>
+          <SitemapLink to="/industries">Industries</SitemapLink>
           <SitemapLink to="/pricing">Pricing</SitemapLink>
           <SitemapLink to="/faq">FAQ</SitemapLink>
+          <SitemapLink to="/signup">Platform signup</SitemapLink>
         </SitemapLinks>
       </div>
       <div>

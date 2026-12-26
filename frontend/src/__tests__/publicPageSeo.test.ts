@@ -35,8 +35,10 @@ describe('publicPageSeo', () => {
   })
 
   it('looks up routes used by PageMeta', () => {
+    expect(getPublicPageSeo('/')?.title).toMatch(/Custom Software Consulting/i)
     expect(getPublicPageSeo('/contact')?.title).toMatch(/Contact/i)
     expect(getPublicPageSeo('/about/')?.path).toBe('/about')
+    expect(getPublicPageSeo('/industries')?.path).toBe('/industries')
     expect(getPublicPageSeo('/nope')).toBeUndefined()
   })
 

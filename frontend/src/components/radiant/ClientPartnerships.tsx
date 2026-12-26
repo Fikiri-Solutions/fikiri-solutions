@@ -97,12 +97,11 @@ function PartnershipCard({
       </a>
       <h3 className="mt-3 text-base font-semibold tracking-tight text-stone-900">{client.name}</h3>
       <p className="mt-0.5 text-xs font-medium text-orange-700">{client.category}</p>
-      <p className="mt-2 line-clamp-3 flex-1 text-xs leading-relaxed text-stone-600">{client.summary}</p>
       <a
         href={client.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-3 inline-flex min-h-[44px] items-center text-sm font-medium text-brand-primary transition-colors hover:text-fikiri-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/80 focus-visible:ring-offset-2 touch-manipulation"
+        className="mt-auto inline-flex min-h-[44px] items-center pt-3 text-sm font-medium text-brand-primary transition-colors hover:text-fikiri-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/80 focus-visible:ring-offset-2 touch-manipulation"
       >
         Visit site
         <span className="sr-only"> ({client.name})</span>
@@ -278,7 +277,7 @@ export function ClientPartnerships() {
               Have a workflow, customer follow-up, or software problem you are trying to solve?
             </p>
             <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
-              <Button to="/intake">Start a workflow conversation</Button>
+              <Button to="/intake">Discuss your project</Button>
               {/* Hard link: /work/ is a static lookbook, not an SPA route */}
               <a
                 href="/work/"

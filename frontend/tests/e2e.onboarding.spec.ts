@@ -23,8 +23,17 @@ async function stubEmailConnected(page: Page) {
   });
 }
 
+const ONBOARDING_HEADINGS: Record<1 | 2 | 3 | 4, string> = {
+  1: 'Welcome to Fikiri Solutions',
+  2: 'Connect Your Email',
+  3: "You're Almost There!",
+  4: 'Complete Your Setup',
+};
+
 async function expectOnboardingStep(page: Page, step: 1 | 2 | 3 | 4) {
-  await expect(page.getByText(`Step ${step} of 4`, { exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('heading', { name: ONBOARDING_HEADINGS[step], exact: true })).toBeVisible({
+    timeout: 15000,
+  });
 }
 
 test.describe('Onboarding Golden Path', () => {

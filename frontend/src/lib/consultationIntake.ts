@@ -38,20 +38,44 @@ export type IntakeStepId =
 export const SERVICE_OPTIONS = [
   {
     id: 'website_design_development',
-    label: 'Website Design & Development',
-    description: 'New sites, redesigns, ecommerce, and integrations',
+    label: 'Websites & Ecommerce',
+    description: 'New sites, redesigns, stores, and customer intake',
     featured: true,
   },
   {
     id: 'custom_software_systems',
-    label: 'Custom Software & Systems',
+    label: 'Custom Software & Business Systems',
     description: 'CRM, dashboards, portals, and internal tools',
     featured: true,
   },
   {
     id: 'ai_business_automation',
-    label: 'AI & Business Automation',
-    description: 'Cut repetitive work across email and ops',
+    label: 'Business Automation & Integrations',
+    description: 'Connect tools and reduce repetitive work',
+    featured: false,
+  },
+  {
+    id: 'ai_solutions',
+    label: 'AI Solutions & Assistants',
+    description: 'Practical AI for a specific task, with human oversight',
+    featured: false,
+  },
+  {
+    id: 'digital_growth',
+    label: 'Digital Growth, SEO & Advertising',
+    description: 'Visibility, conversion paths, and approved campaigns',
+    featured: false,
+  },
+  {
+    id: 'cloud_data_security',
+    label: 'Cloud, Data & Security Engineering',
+    description: 'Migrations, access, recovery, and operational documentation',
+    featured: false,
+  },
+  {
+    id: 'ongoing_care',
+    label: 'Ongoing Care & Maintenance',
+    description: 'Support for systems we built or agreed to maintain',
     featured: false,
   },
   {

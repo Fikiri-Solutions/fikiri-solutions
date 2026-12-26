@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { workLookbookAction } from '../../vite-plugin-work-lookbook'
 
 /**
  * Regression: /work must not be swallowed by the SPA 404 middleware or miss
@@ -14,6 +15,15 @@ describe('work lookbook routing', () => {
   }
   const middleware = readFileSync(resolve(root, 'middleware.ts'), 'utf8')
   const dataJs = readFileSync(resolve(root, 'public/work/data.js'), 'utf8')
+
+  it('maps local /work requests onto the lookbook and leaves other paths alone', () => {
+    expect(workLookbookAction('/work')).toBe('redirect')
+    expect(workLookbookAction('/work/')).toBe('index')
+    expect(workLookbookAction('/work/?ref=nav')).toBe('index')
+    expect(workLookbookAction('/')).toBeNull()
+    expect(workLookbookAction('/workshop')).toBeNull()
+    expect(workLookbookAction('/work/index.html')).toBeNull()
+  })
 
   it('redirects /work → /work/ and rewrites /work/ → index.html', () => {
     expect(vercel.redirects.some((r) => r.source === '/work' && r.destination === '/work/')).toBe(
@@ -33,7 +43,7 @@ describe('work lookbook routing', () => {
   it('ships site-bar chrome for arrival orientation back to the main site', () => {
     const html = readFileSync(resolve(root, 'public/work/index.html'), 'utf8')
     expect(html).toContain('class="site-bar"')
-    expect(html).toContain('href="https://fikirisolutions.com/"')
+    expect(html).toContain('class="site-bar-back" href="/"')
     expect(html).toMatch(/styles\.css\?v=\d+/)
   })
 

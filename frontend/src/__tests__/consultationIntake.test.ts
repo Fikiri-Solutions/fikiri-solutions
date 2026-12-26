@@ -55,7 +55,7 @@ describe('consultationIntake helpers', () => {
     expect(payload.budget_readiness).toBe('budget_ready')
     expect(payload.lead_priority_band).toBe('priority')
     expect(payload.preferred_next_step).toBe('book')
-    expect(payload.workflow_focus).toContain('Website Design')
+    expect(payload.workflow_focus).toContain('Websites')
     expect(payload.main_pain).toContain('follow-up')
   })
 
@@ -71,6 +71,7 @@ describe('consultationIntake helpers', () => {
     expect(buildWorkflowFocus(['leads_customer_management'])).toBe(
       'Leads & Customer Management'
     )
+    expect(buildWorkflowFocus(['digital_growth'])).toBe('Digital Growth, SEO & Advertising')
   })
 
   it('reads chatbot-style query prefill', () => {
@@ -128,7 +129,7 @@ describe('consultationIntake helpers', () => {
       preferred_next_step: '',
       leave_blank: '',
     })
-    expect(lines.some((l) => l.includes('Website Design'))).toBe(true)
+    expect(lines.some((l) => l.includes('Websites'))).toBe(true)
     expect(lines.some((l) => l.includes('Redesign'))).toBe(true)
     expect(lines.some((l) => l.includes('alex@example.com'))).toBe(true)
     expect(lines.some((l) => l.includes('Budget'))).toBe(true)

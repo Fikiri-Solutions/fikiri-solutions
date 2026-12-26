@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { LucideIcon } from 'lucide-react'
-import { Mail, Sparkles, Users, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import {
   analyzeSectorInput,
   combineSectorQueries,
   MAX_RAW_INPUT_CHARS,
-  type FeatureFitId,
   type SectorFitPresentationStatus,
 } from '../lib/aboutSectorMatch'
+import { consultingFitForSector } from '../lib/sectorConsultingFit'
 import {
   buildSectorExplorerResultPayload,
   trackSectorExplorerCta,
@@ -20,13 +19,13 @@ import { cn } from '../lib/utils'
 /** One-tap probes across different sector templates—click applies instantly */
 const EXAMPLE_BUSINESS_HINTS = [
   'Landscaping and seasonal cleanup',
-  'Neighborhood bakery / café',
+  'Auto repair shop',
   'Family dental clinic',
+  'Tutoring center',
+  'Neighborhood bakery / café',
+  'Local retail shop',
+  'Event planner or venue',
   'MSP / managed IT for SMBs',
-  'Staffing agency for healthcare hires',
-  'Commercial janitorial contractor',
-  'Independent insurance brokerage',
-  'Fitness studio memberships',
 ]
 
 /** Universal follow-up prompts (one useful detail at a time) */
@@ -37,12 +36,6 @@ const FOLLOW_UP_CONTEXT_HINTS = [
   'Field crews / on-site jobs',
   'Customers visit us or contact by email',
 ]
-
-const FEATURE_ICONS: Record<FeatureFitId, LucideIcon> = {
-  email_automation: Mail,
-  crm_management: Users,
-  ai_assistant: Sparkles,
-}
 
 function strengthLabel(
   strength: 'high' | 'medium' | 'broad' | null | undefined
@@ -56,7 +49,7 @@ function shouldShowFollowUp(status: SectorFitPresentationStatus): boolean {
   return status === 'needs_detail' || status === 'ambiguous'
 }
 
-function shouldShowFeatures(status: SectorFitPresentationStatus): boolean {
+function shouldShowConsultingFit(status: SectorFitPresentationStatus): boolean {
   return status === 'matched'
 }
 
@@ -82,7 +75,8 @@ export function SectorFitExplorer() {
   const fit = analysis.presentation
   const status = fit.status
   const showFollowUp = shouldShowFollowUp(status)
-  const showFeatureList = shouldShowFeatures(status)
+  const showConsultingFit = shouldShowConsultingFit(status)
+  const consultingFit = showConsultingFit ? consultingFitForSector(fit.sectorId) : null
   const nearLimit = cappedQuery.length >= MAX_RAW_INPUT_CHARS - 40
 
   const syncQuery = useCallback((value: string) => {
@@ -147,7 +141,11 @@ export function SectorFitExplorer() {
   }, [])
 
   const liveAnnouncement =
-    announcedKey && status !== 'idle' ? `${fit.headline}. ${fit.summary}` : ''
+    announcedKey && status !== 'idle'
+      ? status === 'matched' && consultingFit
+        ? `${fit.headline}. ${consultingFit.problem} ${consultingFit.outcome}`
+        : `${fit.headline}. ${fit.summary}`
+      : ''
 
   const matchBadge = strengthLabel(fit.matchStrength)
 
@@ -157,13 +155,11 @@ export function SectorFitExplorer() {
       <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-0 lg:divide-x lg:divide-border/60">
         <div className="lg:col-span-5 p-5 sm:p-8 flex flex-col gap-5 border-b lg:border-b-0 border-border/60 pb-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Step 1</p>
             <label htmlFor={textareaId} className="text-base font-semibold text-foreground block mb-2">
               Tell us what your business does
             </label>
             <p id={`${textareaId}-hint`} className="text-sm text-muted-foreground mb-3 leading-relaxed">
-              Use plain language: what you sell, who you serve, and how leads usually come in (e.g. emergency
-              plumbing, med-spa consultations).
+              What you sell, who you serve, and how inquiries usually arrive.
             </p>
             <div className="relative">
               <textarea
@@ -231,8 +227,7 @@ export function SectorFitExplorer() {
         </div>
 
         <div className="lg:col-span-7 p-5 sm:p-8 flex flex-col min-h-[240px] sm:min-h-[280px]">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Step 2</p>
-          <h3 className="text-lg font-semibold text-foreground mb-3">How Fikiri can help</h3>
+          <h3 className="text-lg font-semibold text-foreground mb-3">Likely starting point</h3>
           <div
             id={resultsId}
             className={cn(
@@ -317,43 +312,78 @@ export function SectorFitExplorer() {
                   ))}
                 </div>
               </div>
-            ) : (
-              <p className="text-sm text-muted-foreground leading-relaxed mb-6 break-words">{fit.summary}</p>
+            ) : status === 'matched' ? null : (
+              <p className="text-sm text-muted-foreground leading-relaxed mb-6 break-words">
+                {status === 'idle'
+                  ? 'Describe the business to see the likely stall and a practical place to start.'
+                  : fit.summary}
+              </p>
             )}
 
-            {showFeatureList && (
-              <ul className="space-y-5">
-                {fit.featuresOrdered.map((row) => {
-                  const Icon = FEATURE_ICONS[row.id]
-                  return (
-                    <li key={row.id} className="flex gap-3 min-w-0">
-                      <span className="mt-0.5 flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 ring-1 ring-orange-500/20">
-                        <Icon className="h-5 w-5 text-orange-600 dark:text-orange-400" aria-hidden />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground break-words">{row.title}</p>
-                        <p className="text-sm text-muted-foreground mt-1 leading-relaxed break-words">{row.fit}</p>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+            {consultingFit ? (
+              <div className="space-y-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">The stall</p>
+                  <p className="mt-1 text-sm leading-relaxed text-foreground">{consultingFit.problem}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">The next outcome</p>
+                  <p className="mt-1 text-sm leading-relaxed text-foreground">{consultingFit.outcome}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">Start here</p>
+                  <p className="mt-1 text-sm font-semibold text-foreground">{consultingFit.offerName}</p>
+                  <ul className="mt-2 space-y-1">
+                    {consultingFit.services.map((service) => (
+                      <li key={service.id}>
+                        <Link
+                          to={service.href}
+                          className="text-sm text-orange-700 underline-offset-2 hover:underline"
+                        >
+                          {service.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {consultingFit.limitNote ? (
+                  <p className="text-xs leading-relaxed text-muted-foreground">{consultingFit.limitNote}</p>
+                ) : null}
+                {consultingFit.platformNote ? (
+                  <p className="text-xs leading-relaxed text-muted-foreground">{consultingFit.platformNote}</p>
+                ) : null}
+              </div>
+            ) : null}
             <div className="mt-8 pt-5 border-t border-border/70">
               <p className="text-sm text-muted-foreground mb-3">
-                Want a tailored game plan for your exact workflow? Speak with our team and get practical next steps.
+                {consultingFit
+                  ? 'If this matches the work, tell us the workflow and we will scope the next step.'
+                  : 'Want a scoped next step for your exact workflow? Start with a short project brief.'}
               </p>
-              <Link
-                to="/contact"
-                onClick={() => trackSectorExplorerCta('contact')}
-                className={cn(
-                  'inline-flex min-h-11 min-w-[44px] items-center text-sm font-semibold text-orange-600 hover:text-orange-500',
-                  'dark:text-orange-400 dark:hover:text-orange-300 underline underline-offset-2 py-2 -my-2 sm:min-h-0 sm:py-0 sm:my-0 touch-manipulation',
-                  '[-webkit-tap-highlight-color:transparent]'
-                )}
-              >
-                Talk to us
-              </Link>
+              <div className="flex flex-col items-start gap-2">
+                <Link
+                  to={consultingFit?.intakeHref ?? '/intake'}
+                  onClick={() => trackSectorExplorerCta('intake')}
+                  className={cn(
+                    'inline-flex min-h-11 min-w-[44px] items-center text-sm font-semibold text-orange-600 hover:text-orange-500',
+                    'dark:text-orange-400 dark:hover:text-orange-300 underline underline-offset-2 py-2 -my-2 sm:min-h-0 sm:py-0 sm:my-0 touch-manipulation',
+                    '[-webkit-tap-highlight-color:transparent]'
+                  )}
+                >
+                  Discuss your project
+                </Link>
+                <Link
+                  to="/contact"
+                  onClick={() => trackSectorExplorerCta('contact')}
+                  className={cn(
+                    'inline-flex min-h-11 min-w-[44px] items-center text-sm font-medium text-muted-foreground hover:text-foreground',
+                    'underline underline-offset-2 py-2 -my-2 sm:min-h-0 sm:py-0 sm:my-0 touch-manipulation',
+                    '[-webkit-tap-highlight-color:transparent]'
+                  )}
+                >
+                  Talk to us
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -386,24 +416,22 @@ export function SectorFitSection({ headingId, className, tone = 'default' }: Sec
       >
         Consulting-first workflow systems
       </p>
-      <h1
+      <h2
         id={titleId}
         className={cn(
           'mb-3 text-center font-serif text-2xl font-semibold leading-tight break-words sm:text-3xl md:text-4xl',
           onDark ? 'text-white' : 'text-foreground'
         )}
       >
-        See how Fikiri fits your sector
-      </h1>
+        Find the bottleneck, then the next step
+      </h2>
       <p
         className={cn(
           'mx-auto mb-2 max-w-3xl text-center text-sm leading-relaxed break-words sm:text-base',
           onDark ? 'text-white/85' : 'text-muted-foreground'
         )}
       >
-        We start with workflow discovery, then build practical systems around each business. Describe your
-        sector below to map Email Automation, CRM Management, and AI Assistant workflows that typically fit
-        teams like yours.
+        Describe the business. We will point to the likely stall and a practical place to start.
       </p>
       <p
         className={cn(
@@ -411,8 +439,7 @@ export function SectorFitSection({ headingId, className, tone = 'default' }: Sec
           onDark ? 'text-white/75' : 'text-muted-foreground'
         )}
       >
-        This is a fast directional guide, not formal consulting. We can validate the recommendations with your
-        team in a short call.
+        A directional guide, not a formal consultation. We can check the recommendation with your team.
       </p>
       <div
         className={cn(

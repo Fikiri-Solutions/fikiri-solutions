@@ -305,8 +305,7 @@ export const Onboarding: React.FC = () => {
         <EmailVerificationBanner user={user} />
         {/* Progress indicator */}
         <div className="mb-6 sm:mb-8">
-          <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-2">
-            <span className="font-medium">Step {step} of 4</span>
+          <div className="flex justify-end text-sm text-gray-600 dark:text-gray-400 mb-2">
             <span className="font-medium">{Math.round((step / 4) * 100)}% Complete</span>
           </div>
           <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">

@@ -48,10 +48,6 @@
     category.textContent = item.category;
     article.appendChild(category);
 
-    const summary = el("p", "summary");
-    summary.textContent = item.summary;
-    article.appendChild(summary);
-
     const link = el("a", "btn ghost open");
     link.href = item.url;
     link.target = "_blank";

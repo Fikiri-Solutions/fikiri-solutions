@@ -32,20 +32,20 @@ test.describe('Sector Fit Explorer — browser smoke', () => {
     await page.goto('/')
     await page.waitForLoadState('domcontentloaded')
 
-    await expect(page.getByRole('heading', { name: /see how fikiri fits your sector/i })).toBeVisible({
+    await expect(page.getByRole('heading', { name: /find the bottleneck, then the next step/i })).toBeVisible({
       timeout: 15_000,
     })
     await expect(page.getByRole('textbox', { name: /tell us what your business does/i })).toBeVisible()
-    await expect(page.getByRole('link', { name: /^get started$/i }).first()).toBeVisible()
-    await expect(page.getByRole('link', { name: /start a workflow conversation/i }).first()).toBeVisible()
-    await expect(page.getByRole('link', { name: /see plans/i }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /discuss your project/i }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /explore our work/i }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /platform plans/i }).first()).toBeVisible()
 
     const input = page.getByRole('textbox', { name: /tell us what your business does/i })
 
     // Invalid input should not break the hero
     await input.fill('asdfghjkl')
     await expect(page.getByText(/clearer business description/i).first()).toBeVisible()
-    await expect(page.getByRole('link', { name: /^get started$/i }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /discuss your project/i }).first()).toBeVisible()
 
     // Unicode / accented paste
     await input.fill('We’re a café / bakery!!!')
@@ -64,11 +64,11 @@ test.describe('Sector Fit Explorer — browser smoke', () => {
 
     // Near max length should not freeze the page
     await input.fill(`HVAC ${'x'.repeat(480)}`)
-    await expect(page.getByRole('link', { name: /see plans/i }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /platform plans/i }).first()).toBeVisible()
 
     // Keyboard focus still reaches interactive chrome
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('link', { name: /^get started$/i }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /discuss your project/i }).first()).toBeVisible()
 
     // About must not host the explorer
     await page.goto('/about')
@@ -78,7 +78,7 @@ test.describe('Sector Fit Explorer — browser smoke', () => {
         name: /we build systems around how your business actually works/i,
       })
     ).toBeVisible()
-    await expect(page.getByRole('heading', { name: /see how fikiri fits your sector/i })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /find the bottleneck, then the next step/i })).toHaveCount(0)
 
     expect(pageErrors, `pageerrors: ${pageErrors.join(' | ')}`).toEqual([])
     const filteredLogs = errorLogs.filter(
@@ -97,7 +97,7 @@ test.describe('Sector Fit Explorer — browser smoke', () => {
     await page.goto('/')
     await page.waitForLoadState('domcontentloaded')
 
-    await expect(page.getByRole('heading', { name: /see how fikiri fits your sector/i })).toBeVisible({
+    await expect(page.getByRole('heading', { name: /find the bottleneck, then the next step/i })).toBeVisible({
       timeout: 15_000,
     })
     const input = page.getByRole('textbox', { name: /tell us what your business does/i })
@@ -106,7 +106,7 @@ test.describe('Sector Fit Explorer — browser smoke', () => {
     await expect(page.getByText(/strong match|trades & home services/i).first()).toBeVisible({
       timeout: 5000,
     })
-    await expect(page.getByRole('link', { name: /^get started$/i }).first()).toBeVisible()
-    await expect(page.getByRole('link', { name: /start a workflow conversation/i }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /discuss your project/i }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /explore our work/i }).first()).toBeVisible()
   })
 })

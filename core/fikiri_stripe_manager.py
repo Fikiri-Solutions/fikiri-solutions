@@ -221,29 +221,29 @@ class FikiriStripeManager:
             },
             SubscriptionTier.BUSINESS: {
                 'name': 'Fikiri Business',
-                'description': 'Complete business automation platform with white-label options',
-                'features': ['basic_ai', 'advanced_ai', 'email_parsing', 'advanced_crm', 'phone_support', 'advanced_analytics', 'white_label', 'custom_integrations'],
+                'description': 'Higher platform limits for established businesses',
+                'features': ['basic_ai', 'advanced_ai', 'email_parsing', 'advanced_crm', 'priority_support', 'advanced_analytics'],
                 'limits': {
                     'email_limit': 10000,
                     'lead_limit': 5000,
                     'ai_response_limit': 4000,
-                    'user_limit': -1  # Unlimited
+                    'user_limit': 3
                 },
                 'integrations': ['gmail', 'outlook', 'yahoo', 'imap'],
                 'pricing': {
                     'monthly': 19900,  # $199.00 in cents
-                    'annual': 199000   # $1990.00 in cents (10% discount)
+                    'annual': 199000   # $1,990.00 in cents (two months free; live Stripe amount)
                 }
             },
             SubscriptionTier.ENTERPRISE: {
                 'name': 'Fikiri Enterprise',
-                'description': 'Enterprise-grade automation with dedicated support and custom AI',
-                'features': ['basic_ai', 'advanced_ai', 'custom_ai', 'email_parsing', 'advanced_crm', 'dedicated_support', 'advanced_analytics', 'white_label', 'custom_integrations', 'sla', 'custom_branding'],
+                'description': 'Published higher limits, with any increase set in a written agreement',
+                'features': ['basic_ai', 'advanced_ai', 'email_parsing', 'advanced_crm', 'advanced_analytics'],
                 'limits': {
-                    'email_limit': -1,  # Unlimited
-                    'lead_limit': -1,   # Unlimited
-                    'ai_response_limit': -1,  # Unlimited
-                    'user_limit': -1    # Unlimited
+                    'email_limit': 50000,
+                    'lead_limit': 20000,
+                    'ai_response_limit': 20000,
+                    'user_limit': 3
                 },
                 'integrations': ['all'],
                 'pricing': {
@@ -807,12 +807,14 @@ class FikiriStripeManager:
             
             # Look up price for this product and billing period
             interval = 'month' if billing_period == 'monthly' else 'year'
+            expected_amount = product_config['pricing']['monthly' if billing_period == 'monthly' else 'annual']
             prices = stripe.Price.list(product=product.id, active=True, limit=100)
             
             for price in prices.data:
                 if (price.recurring and 
                     price.recurring.interval == interval and
-                    price.currency == 'usd'):
+                    price.currency == 'usd' and
+                    price.unit_amount == expected_amount):
                     logger.info(f"Found price ID {price.id} for {tier_name} {billing_period}")
                     return price.id
             
@@ -849,7 +851,7 @@ class FikiriStripeManager:
                 'name': 'Fikiri Business',
                 'monthly_price': 199.00,
                 'annual_price': 1990.00,
-                'description': 'Complete business automation platform with white-label options',
+                'description': 'Higher platform limits for established businesses',
                 'features': self.products[SubscriptionTier.BUSINESS]['features'],
                 'limits': self.products[SubscriptionTier.BUSINESS]['limits']
             },
@@ -857,7 +859,7 @@ class FikiriStripeManager:
                 'name': 'Fikiri Enterprise',
                 'monthly_price': 499.00,
                 'annual_price': 5389.00,
-                'description': 'Enterprise-grade automation with dedicated support and custom AI',
+                'description': 'Published higher limits, with any increase set in a written agreement',
                 'features': self.products[SubscriptionTier.ENTERPRISE]['features'],
                 'limits': self.products[SubscriptionTier.ENTERPRISE]['limits']
             }

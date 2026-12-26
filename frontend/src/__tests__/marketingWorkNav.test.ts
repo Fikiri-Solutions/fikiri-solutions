@@ -19,9 +19,17 @@ describe('marketing Work nav', () => {
     expect(work).toEqual({ href: '/work/', label: 'Work' })
   })
 
-  it('keeps Work between Pricing and About', () => {
+  it('keeps Work between Industries and About', () => {
     const labels = buildNavLinks(false, undefined).map((l) => l.label)
-    expect(labels.indexOf('Pricing')).toBeLessThan(labels.indexOf('Work'))
+    expect(labels.indexOf('Services')).toBeLessThan(labels.indexOf('Industries'))
+    expect(labels.indexOf('Industries')).toBeLessThan(labels.indexOf('Work'))
     expect(labels.indexOf('Work')).toBeLessThan(labels.indexOf('About'))
+    expect(labels).toContain('Discuss your project')
+    expect(labels).not.toContain('Sign up')
+  })
+
+  it('sends Industries to its own path', () => {
+    const industries = buildNavLinks(false, undefined).find((l) => l.label === 'Industries')
+    expect(industries).toEqual({ to: '/industries', label: 'Industries' })
   })
 })

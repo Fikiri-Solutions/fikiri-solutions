@@ -18,26 +18,33 @@ export function buildNavLinks(
   onboardingCompleted: boolean | undefined
 ): MarketingNavLink[] {
   const shared: MarketingNavLink[] = [
-    { to: '/pricing', label: 'Pricing' },
+    { to: '/#services', label: 'Services' },
+    { to: '/industries', label: 'Industries' },
     // Static lookbook — must use <a href>, not React Router (SPA would 404).
     { href: '/work/', label: 'Work' },
     { to: '/about', label: 'About' },
+    { to: '/pricing', label: 'Pricing' },
   ]
   if (!isAuthenticated) {
-    return [...shared, { to: '/login', label: 'Login' }, { to: '/signup', label: 'Sign up' }]
+    return [
+      ...shared,
+      { to: '/login', label: 'Login' },
+      { to: '/intake', label: 'Discuss your project' },
+    ]
   }
   return [
     ...shared,
     onboardingCompleted
       ? { to: '/dashboard', label: 'Dashboard' }
       : { to: '/onboarding', label: 'Continue setup' },
+    { to: '/intake', label: 'Discuss your project' },
   ]
 }
 
 const onDarkLinkClass =
-  'flex min-h-[44px] items-center rounded-lg px-4 py-3 text-base font-medium !text-white hover:bg-white/15 touch-manipulation'
+  'flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 py-3 text-base font-medium !text-white hover:bg-white/15 touch-manipulation'
 const onLightLinkClass =
-  'flex min-h-[44px] items-center rounded-lg px-4 py-3 text-base font-medium !text-foreground hover:bg-black/5 touch-manipulation'
+  'flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 py-3 text-base font-medium !text-foreground hover:bg-black/5 touch-manipulation'
 
 function NavAnchor({
   link,

@@ -25,9 +25,10 @@ export const clientPartnerships: ClientPartnership[] = [
     category: 'Paint Workflow Systems',
     summary:
       'Supporting workflow and product systems for body shops and paint decision-making.',
-    logoSrc: publicAsset('images/clients/colorscalez-logo.svg'),
+    logoSrc: publicAsset('work/assets/clients/colorscalez-mark.png'),
     logoAlt: 'ColorScalez logo',
     fallbackMark: 'CS',
+    darkLogoPlate: true,
   },
   {
     name: 'Symbolics Technology',

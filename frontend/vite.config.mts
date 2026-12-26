@@ -9,6 +9,7 @@ import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { pwaConfig } from './src/config/pwa'
 import { removeInvalidPrefetch } from './vite-plugin-remove-invalid-prefetch'
+import { serveWorkLookbook } from './vite-plugin-work-lookbook'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -42,6 +43,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    serveWorkLookbook(),
     // Remove invalid prefetch links with wildcards
     removeInvalidPrefetch(),
     // Keep the plugin in dev so Vite can resolve virtual:pwa-register from main.tsx.

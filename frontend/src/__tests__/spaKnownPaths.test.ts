@@ -15,6 +15,8 @@ describe('spaKnownPaths', () => {
     expect(isKnownSpaPath('/')).toBe(true)
     expect(isKnownSpaPath('/privacy')).toBe(true)
     expect(isKnownSpaPath('/contact')).toBe(true)
+    expect(isKnownSpaPath('/industries')).toBe(true)
+    expect(isKnownSpaPath('/industries/landscaping')).toBe(true)
     expect(isKnownSpaPath('/dashboard')).toBe(true)
     expect(isKnownSpaPath('/onboarding/2')).toBe(true)
     expect(isKnownSpaPath('/inbox')).toBe(true)

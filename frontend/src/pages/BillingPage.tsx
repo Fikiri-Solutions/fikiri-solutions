@@ -445,13 +445,13 @@ export const BillingPage: React.FC = () => {
             <h3 id="billing-how-to-subscribe" className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
               How to subscribe
             </h3>
-            <ol className="list-decimal space-y-3 pl-5 text-sm text-gray-600 dark:text-gray-300 marker:text-orange-600">
+            <ul className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
               {getSubscriptionSignupSteps('billing').map((step) => (
                 <li key={step.heading}>
                   <span className="font-medium text-gray-900 dark:text-gray-100">{step.heading}.</span> {step.detail}
                 </li>
               ))}
-            </ol>
+            </ul>
             <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
               Payment is processed securely by Stripe. After checkout, return to this site; your subscription status
               should update within about a minute. If something looks wrong, refresh the page or contact support.
@@ -528,7 +528,7 @@ export const BillingPage: React.FC = () => {
                     : 'text-gray-600 dark:text-gray-400'
                 }`}
               >
-                Yearly <span className="text-green-600">Save 10%</span>
+                Yearly <span className="text-green-600">Annual rate</span>
               </button>
             </div>
           </div>

@@ -71,13 +71,13 @@ export const ServicesLanding: React.FC = () => {
       period: "/month",
       description: "For established businesses",
       features: [
+        "4,000 AI responses/month",
         "Up to 10,000 emails/month",
-        "White-label options",
-        "Custom integrations",
-        "Phone support",
-        "All integrations",
-        "Custom workflows",
-        "API access"
+        "Advanced CRM",
+        "Priority email support",
+        "Usage analytics",
+        "API access",
+        "Optional integrations"
       ],
       cta: "Start Free Trial",
       popular: false
@@ -88,15 +88,13 @@ export const ServicesLanding: React.FC = () => {
       period: "/month",
       description: "For large organizations",
       features: [
-        "Unlimited emails",
-        "Custom AI training",
-        "Unlimited contacts",
-        "Dedicated support",
-        "All integrations",
-        "Custom workflows",
+        "20,000 AI responses/month",
+        "Up to 50,000 emails/month",
+        "Higher limits by written agreement",
+        "Advanced CRM",
+        "Usage analytics",
         "API access",
-        "White-label options",
-        "Documented support response targets"
+        "Contact Sales for the written scope"
       ],
       cta: "Contact Sales",
       popular: false
@@ -110,19 +108,19 @@ export const ServicesLanding: React.FC = () => {
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-16">
           <h1 className="text-5xl font-bold text-gray-900 mb-6">
-            Automate Your Customer Communication
+            Consulting, custom systems, and practical automation
           </h1>
           <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
-            Fikiri Solutions uses AI to automatically respond to customer emails, 
-            manage leads, and grow your business while you sleep.
+            Fikiri helps businesses build websites, connect existing tools, automate repetitive work,
+            and add AI where it solves a real problem. Platform access remains available as a product path.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button className="bg-blue-600 text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-colors">
-              Start Free Trial
-            </button>
-            <button className="border border-blue-600 text-blue-600 px-8 py-3 rounded-lg text-lg font-semibold hover:bg-blue-50 transition-colors">
-              Book a Demo
-            </button>
+            <a href="/intake" className="bg-blue-600 text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-colors">
+              Discuss your project
+            </a>
+            <a href="/#services" className="border border-blue-600 text-blue-600 px-8 py-3 rounded-lg text-lg font-semibold hover:bg-blue-50 transition-colors">
+              View services
+            </a>
           </div>
         </div>
 

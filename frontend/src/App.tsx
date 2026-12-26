@@ -39,6 +39,7 @@ const named = <T extends Record<string, unknown>, K extends keyof T>(
 
 // Public marketing
 const RadiantLandingPage = lazy(() => import('./pages/RadiantLandingPage'))
+const IndustriesPage = lazy(() => import('./pages/IndustriesPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const PricingPage = lazy(() => import('./pages/PricingPage'))
 const FaqPage = lazy(() => import('./pages/FaqPage'))
@@ -184,6 +185,7 @@ function App() {
                           <Route path="/faq" element={<FaqPage />} />
                           <Route path="/services-landing" element={<ServicesLanding />} />
                           <Route path="/ai-landing" element={<AIAssistantLanding />} />
+                          <Route path="/industries" element={<IndustriesPage />} />
                           <Route path="/industries/landscaping" element={<LandscapingLanding />} />
                           <Route path="/industries/restaurant" element={<RestaurantLanding />} />
                           <Route path="/industries/medical" element={<MedicalLanding />} />

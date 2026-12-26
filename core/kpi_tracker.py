@@ -703,7 +703,7 @@ class KPITracker:
             tier_pricing = {
                 'starter': {'monthly': 49, 'annual': 529},
                 'growth': {'monthly': 99, 'annual': 1069},
-                'business': {'monthly': 199, 'annual': 2149},
+                'business': {'monthly': 199, 'annual': 1990},
                 'enterprise': {'monthly': 499, 'annual': 5389}
             }
             
@@ -759,7 +759,7 @@ class KPITracker:
             tier_pricing = {
                 'starter': {'monthly': 49, 'annual': 529},
                 'growth': {'monthly': 99, 'annual': 1069},
-                'business': {'monthly': 199, 'annual': 2149},
+                'business': {'monthly': 199, 'annual': 1990},
                 'enterprise': {'monthly': 499, 'annual': 5389}
             }
             
@@ -880,7 +880,7 @@ class KPITracker:
             tier_pricing = {
                 'starter': {'monthly': 49, 'annual': 529},
                 'growth': {'monthly': 99, 'annual': 1069},
-                'business': {'monthly': 199, 'annual': 2149},
+                'business': {'monthly': 199, 'annual': 1990},
                 'enterprise': {'monthly': 499, 'annual': 5389}
             }
             
@@ -942,7 +942,7 @@ class KPITracker:
             tier_pricing = {
                 'starter': {'monthly': 49, 'annual': 529},
                 'growth': {'monthly': 99, 'annual': 1069},
-                'business': {'monthly': 199, 'annual': 2149},
+                'business': {'monthly': 199, 'annual': 1990},
                 'enterprise': {'monthly': 499, 'annual': 5389}
             }
             

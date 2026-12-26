@@ -403,7 +403,8 @@ export const Intake: React.FC = () => {
                 Let’s talk
               </h1>
               <p className="font-serif text-lg text-white/70 mb-2">
-                About a minute — tell us what you need, and we’ll prepare for a focused conversation.
+                Tell us what you need. We’ll review your workflow and discuss the right next step,
+                whether that is a focused improvement, a custom build or an existing solution.
               </p>
               <p className="font-serif text-sm text-white/55 mb-8">
                 Prefer a quick note instead?{' '}
@@ -470,10 +471,7 @@ export const Intake: React.FC = () => {
               ) : (
                 <div className="space-y-6 rounded-2xl bg-white/[0.95] p-5 font-serif shadow-lg shadow-orange-950/20 ring-1 ring-white/25 backdrop-blur-sm sm:p-8">
                   <div>
-                    <div className="mb-2 flex items-center justify-between gap-2 text-xs text-stone-500">
-                      <span>
-                        Step {stepIndex + 1} of {visibleSteps.length}
-                      </span>
+                    <div className="mb-2 flex items-center justify-end gap-2 text-xs text-stone-500">
                       <span>~1 min</span>
                     </div>
                     <div

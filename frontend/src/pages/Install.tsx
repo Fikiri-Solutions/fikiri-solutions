@@ -79,7 +79,7 @@ const InstallPage: React.FC = () => {
       icon: '📝',
       steps: [
         {
-          title: 'Step 1: Copy this code',
+          title: 'Copy this code',
           code: `<script src="https://cdn.fikirisolutions.com/sdk/v1/fikiri-sdk.js"></script>
 <script>
   Fikiri.init({
@@ -99,12 +99,12 @@ const InstallPage: React.FC = () => {
           screenshot: installScreenshot('wordpress-step1.png')
         },
         {
-          title: 'Step 2: Paste in WordPress',
+          title: 'Paste in WordPress',
           instruction: 'Go to Appearance → Theme Editor → theme.liquid (or use "Insert Headers and Footers" plugin). Paste before </head> tag.',
           screenshot: installScreenshot('wordpress-step2.png')
         },
         {
-          title: 'Step 3: Done! ✅',
+          title: 'Done! ✅',
           instruction: 'Save and preview your site. The chatbot will appear in the bottom-right corner.',
           screenshot: installScreenshot('wordpress-step3.png')
         }
@@ -117,7 +117,7 @@ const InstallPage: React.FC = () => {
       icon: '🎨',
       steps: [
         {
-          title: 'Step 1: Copy this code',
+          title: 'Copy this code',
           code: `<script src="https://cdn.fikirisolutions.com/sdk/v1/fikiri-sdk.js"></script>
 <script>
   window.addEventListener('load', function() {
@@ -139,12 +139,12 @@ const InstallPage: React.FC = () => {
           screenshot: installScreenshot('wix-step1.png')
         },
         {
-          title: 'Step 2: Add HTML Embed',
+          title: 'Add HTML Embed',
           instruction: 'Go to Add → Embed → HTML Code. Paste the code and position it.',
           screenshot: installScreenshot('wix-step2.png')
         },
         {
-          title: 'Step 3: Done! ✅',
+          title: 'Done! ✅',
           instruction: 'Publish your site. The chatbot will appear automatically.',
           screenshot: installScreenshot('wix-step3.png')
         }
@@ -157,7 +157,7 @@ const InstallPage: React.FC = () => {
       icon: '⬜',
       steps: [
         {
-          title: 'Step 1: Copy this code',
+          title: 'Copy this code',
           code: `<script src="https://cdn.fikirisolutions.com/sdk/v1/fikiri-sdk.js"></script>
 <script>
   Fikiri.init({
@@ -175,12 +175,12 @@ const InstallPage: React.FC = () => {
           screenshot: installScreenshot('squarespace-step1.png')
         },
         {
-          title: 'Step 2: Add Code Block',
+          title: 'Add Code Block',
           instruction: 'Edit page → Add Block → Code. Paste the code and save.',
           screenshot: installScreenshot('squarespace-step2.png')
         },
         {
-          title: 'Step 3: Done! ✅',
+          title: 'Done! ✅',
           instruction: 'The chatbot will appear on your page.',
           screenshot: installScreenshot('squarespace-step3.png')
         }
@@ -193,7 +193,7 @@ const InstallPage: React.FC = () => {
       icon: '🛒',
       steps: [
         {
-          title: 'Step 1: Copy this code',
+          title: 'Copy this code',
           code: `<script src="https://cdn.fikirisolutions.com/sdk/v1/fikiri-sdk.js"></script>
 <script>
   Fikiri.init({
@@ -213,12 +213,12 @@ const InstallPage: React.FC = () => {
           screenshot: installScreenshot('shopify-step1.png')
         },
         {
-          title: 'Step 2: Edit Theme',
+          title: 'Edit Theme',
           instruction: 'Go to Online Store → Themes → Edit code → theme.liquid. Paste before </head>.',
           screenshot: installScreenshot('shopify-step2.png')
         },
         {
-          title: 'Step 3: Done! ✅',
+          title: 'Done! ✅',
           instruction: 'Save and preview. Chatbot appears on all pages.',
           screenshot: installScreenshot('shopify-step3.png')
         }
@@ -231,7 +231,7 @@ const InstallPage: React.FC = () => {
       icon: '🌐',
       steps: [
         {
-          title: 'Step 1: Copy this code',
+          title: 'Copy this code',
           code: `<script src="https://cdn.fikirisolutions.com/sdk/v1/fikiri-sdk.js"></script>
 <script>
   window.addEventListener('load', function() {
@@ -253,12 +253,12 @@ const InstallPage: React.FC = () => {
           screenshot: installScreenshot('godaddy-step1.png')
         },
         {
-          title: 'Step 2: Add Custom HTML Block',
+          title: 'Add Custom HTML Block',
           instruction: 'Go to Website → Edit Site → Add Section → Custom HTML. Paste the code.',
           screenshot: installScreenshot('godaddy-step2.png')
         },
         {
-          title: 'Step 3: Done! ✅',
+          title: 'Done! ✅',
           instruction: 'Publish your site. Chatbot appears automatically.',
           screenshot: installScreenshot('godaddy-step3.png')
         }
@@ -271,7 +271,7 @@ const InstallPage: React.FC = () => {
       icon: '💻',
       steps: [
         {
-          title: 'Step 1: Copy this code',
+          title: 'Copy this code',
           code: `<script src="https://cdn.fikirisolutions.com/sdk/v1/fikiri-sdk.js"></script>
 <script>
   Fikiri.init({
@@ -291,12 +291,12 @@ const InstallPage: React.FC = () => {
           screenshot: installScreenshot('custom-step1.png')
         },
         {
-          title: 'Step 2: Paste in your HTML',
+          title: 'Paste in your HTML',
           instruction: 'Add before </head> tag in your HTML file.',
           screenshot: installScreenshot('custom-step2.png')
         },
         {
-          title: 'Step 3: Done! ✅',
+          title: 'Done! ✅',
           instruction: 'Save and refresh. Chatbot appears on your site.',
           screenshot: installScreenshot('custom-step3.png')
         }

@@ -107,14 +107,14 @@ export const SubscriptionGate: React.FC<SubscriptionGateProps> = ({ children }) 
         <h2 id="gate-how-to-subscribe" className="text-lg font-semibold text-brand-text dark:text-gray-100">
           How to subscribe and pay
         </h2>
-        <ol className="mt-4 list-decimal space-y-4 pl-5 text-sm text-gray-600 dark:text-gray-300 marker:text-brand-primary">
+        <ul className="mt-4 space-y-4 text-sm text-gray-600 dark:text-gray-300">
           {getSubscriptionSignupSteps('gate').map((step) => (
             <li key={step.heading}>
               <span className="font-medium text-brand-text dark:text-gray-100">{step.heading}.</span>{' '}
               {step.detail}
             </li>
           ))}
-        </ol>
+        </ul>
         <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
           Billing is handled by Stripe. We do not store your full card number on our servers. If you need enterprise
           pricing, onboarding, or services outside self-serve plans, use the consulting options below.

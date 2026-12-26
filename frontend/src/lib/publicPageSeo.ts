@@ -24,9 +24,9 @@ export type PublicPageSeo = {
 export const PUBLIC_PAGE_SEO: readonly PublicPageSeo[] = [
   {
     path: '/',
-    title: 'Fikiri Solutions - AI-Powered Business Automation Platform',
+    title: 'Fikiri Solutions | AI, Automation & Custom Software Consulting',
     description:
-      'Transform your business with AI-powered email automation, CRM management, and lead analysis. Specialized solutions for landscaping, restaurants, and medical practices.',
+      'Fikiri Solutions helps businesses attract customers, connect their systems, simplify operations, and put AI to work where it makes sense.',
     changefreq: 'daily',
     priority: 1.0,
   },
@@ -42,7 +42,7 @@ export const PUBLIC_PAGE_SEO: readonly PublicPageSeo[] = [
     path: '/about',
     title: 'About Fikiri Solutions | Consulting-First Workflow Systems',
     description:
-      'Learn how Fikiri maps real business workflows, then builds practical email, CRM, and automation systems around how your team already works.',
+      'Learn how Fikiri maps real business workflows, then builds websites, custom systems, automation, and AI around how your team already works.',
     changefreq: 'monthly',
     priority: 0.8,
   },
@@ -66,7 +66,7 @@ export const PUBLIC_PAGE_SEO: readonly PublicPageSeo[] = [
     path: '/pricing',
     title: 'Pricing | Fikiri Solutions',
     description:
-      'Fikiri Solutions pricing for AI email automation, CRM, and workflow systems. Compare plans and start a trial.',
+      'See how Fikiri prices consulting, implementation, and optional care, then compare published platform plans, trials, and checkout.',
     changefreq: 'weekly',
     priority: 0.9,
   },
@@ -74,7 +74,7 @@ export const PUBLIC_PAGE_SEO: readonly PublicPageSeo[] = [
     path: '/faq',
     title: 'FAQ | Fikiri Solutions',
     description:
-      'Answers about Fikiri Solutions automation platform, onboarding, Gmail/Outlook integrations, pricing, and support.',
+      'Answers about Fikiri consulting, platform plans, onboarding, integrations, pricing, and support.',
     changefreq: 'monthly',
     priority: 0.7,
   },
@@ -106,7 +106,7 @@ export const PUBLIC_PAGE_SEO: readonly PublicPageSeo[] = [
     path: '/services-landing',
     title: 'Services | Fikiri Solutions',
     description:
-      'Explore Fikiri services for email automation, CRM management, and intelligent workflows built around your operations.',
+      'Explore Fikiri consulting services for websites, custom software, automation, AI, digital growth, cloud and data engineering, and ongoing care.',
     changefreq: 'weekly',
     priority: 0.7,
   },
@@ -117,6 +117,14 @@ export const PUBLIC_PAGE_SEO: readonly PublicPageSeo[] = [
       'See how Fikiri’s AI assistant helps teams draft replies, prioritize work, and automate routine business communication.',
     changefreq: 'weekly',
     priority: 0.7,
+  },
+  {
+    path: '/industries',
+    title: 'Industries | Fikiri Solutions',
+    description:
+      'See how the same workflow problems show up across automotive, home services, healthcare, education, retail, hospitality, professional services, nonprofits, enterprise IT, and events.',
+    changefreq: 'monthly',
+    priority: 0.8,
   },
   {
     path: '/industries/landscaping',

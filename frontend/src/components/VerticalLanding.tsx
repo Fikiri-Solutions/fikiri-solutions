@@ -63,10 +63,10 @@ export const VerticalLanding: React.FC<VerticalLandingProps> = ({
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
               <Link
-                to="/analytics"
+                to="/pricing"
                 className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-white hover:text-blue-600 hover:scale-105 transition-all duration-200 inline-flex items-center justify-center"
               >
-                View Usage Analytics
+                See platform plans
               </Link>
             </div>
           </div>
@@ -283,7 +283,7 @@ export const VerticalLanding: React.FC<VerticalLandingProps> = ({
               to={ctaLink}
               className="bg-white text-blue-600 px-8 py-4 rounded-lg font-semibold text-lg hover:bg-gray-100 transition-colors inline-flex items-center justify-center"
             >
-              Start Free Trial
+              {ctaText}
               <ArrowRight className="ml-2 h-5 w-5" />
             </Link>
             <Link

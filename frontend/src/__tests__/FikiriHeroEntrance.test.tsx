@@ -128,7 +128,11 @@ describe('Fikiri hero entrance motion', { timeout: 15_000 }, () => {
     expect(hero).toHaveAttribute('data-hero-entered', 'true')
     expect(sessionStorage.getItem(HERO_SEEN_SESSION_KEY)).toBe('1')
     expect(screen.getByText('FIKIRI')).toBeInTheDocument()
-    expect(screen.getByText(/intelligent systems for the way/i)).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', {
+        name: /your business should not have to work around its software/i,
+      })
+    ).toBeInTheDocument()
     expect(screen.getByLabelText(/tell us what your business does/i)).toBeEnabled()
   })
 

@@ -79,10 +79,14 @@ describe('ClientPartnerships', () => {
       expect(visitLinks[0]).toHaveAttribute('href', client.url)
     }
 
-    expect(screen.getByRole('link', { name: /start a workflow conversation/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /discuss your project/i })).toHaveAttribute(
       'href',
       '/intake'
     )
+
+    for (const client of clientPartnerships) {
+      expect(screen.queryByText(client.summary)).not.toBeInTheDocument()
+    }
   })
 
   it('renders an RTL conveyor carousel region', () => {
@@ -104,6 +108,8 @@ describe('ClientPartnerships', () => {
     const first = clientPartnerships[0]
     expect(first.logoSrc).toBeTruthy()
     expect(first.logoSrc).not.toMatch(/^https?:\/\//)
+    expect(first.logoSrc).toContain('work/assets/clients/colorscalez-mark.png')
+    expect(first.darkLogoPlate).toBe(true)
     const logos = screen.getAllByRole('img', { name: first.logoAlt })
     expect(logos.length).toBeGreaterThan(0)
     expect(logos[0]).toHaveAttribute('src', first.logoSrc)
@@ -120,8 +126,9 @@ describe('clientPartnerships data', () => {
       'Circa Educational Services',
       'Creating Good Problems',
     ])
+    expect(clientPartnerships[0].logoSrc).toContain('work/assets/clients/colorscalez-mark.png')
     for (const client of clientPartnerships) {
-      expect(client.logoSrc).toMatch(/\/images\/clients\//)
+      expect(client.logoSrc).toMatch(/\/(images\/clients|work\/assets\/clients)\//)
       expect(client.url).toMatch(/^https:\/\//)
       expect(client.fallbackMark.length).toBeGreaterThan(0)
     }

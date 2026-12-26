@@ -33,7 +33,7 @@ async function assertRouteChrome(page: import('@playwright/test').Page, route: (
 
   switch (route) {
     case '/':
-      await expect(page.getByRole('link', { name: /get started/i }).first()).toBeVisible({
+      await expect(page.getByRole('link', { name: /discuss your project/i }).first()).toBeVisible({
         timeout: 10_000,
       })
       // Carousel sits lower on the page — attached is enough for smoke
@@ -49,7 +49,7 @@ async function assertRouteChrome(page: import('@playwright/test').Page, route: (
       })
       break
     case '/pricing':
-      await expect(page.getByRole('heading', { name: /plans for businesses/i })).toBeVisible({
+      await expect(page.getByRole('heading', { name: /know what you are paying for/i })).toBeVisible({
         timeout: 10_000,
       })
       await expect(page.getByRole('heading', { name: /starter/i }).first()).toBeVisible({

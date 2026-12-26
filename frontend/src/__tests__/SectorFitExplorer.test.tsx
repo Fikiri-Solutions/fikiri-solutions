@@ -26,24 +26,30 @@ describe('SectorFitExplorer', () => {
     renderExplorer()
     expect(screen.getByRole('textbox', { name: /tell us what your business does/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /talk to us/i })).toHaveAttribute('href', '/contact')
-    expect(screen.getByText(/enter a business type/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /discuss your project/i })).toHaveAttribute('href', '/intake')
+    expect(screen.getByText(/likely stall and a practical place to start/i)).toBeInTheDocument()
   })
 
-  it('matches an example chip and shows sector features', async () => {
+  it('matches an example chip and shows a consulting recommendation', async () => {
     const user = userEvent.setup()
     renderExplorer()
     await user.click(screen.getByRole('button', { name: /use example: landscaping and seasonal cleanup/i }))
     expect(await screen.findByText(/strong match/i)).toBeInTheDocument()
-    expect(screen.getByText('Email Automation')).toBeInTheDocument()
-    expect(screen.getByText('CRM Management')).toBeInTheDocument()
-    expect(screen.getByText('AI Assistant')).toBeInTheDocument()
+    expect(screen.getAllByText(/inquiries come in, then stall/i).length).toBeGreaterThan(0)
+    expect(screen.getByText('Customer Growth System')).toBeInTheDocument()
+    expect(screen.queryByText('Email Automation')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /discuss your project/i })).toHaveAttribute(
+      'href',
+      '/intake?services=website_design_development,leads_customer_management,scheduling_operations'
+    )
   })
 
-  it('shows invalid guidance for keyboard mash without features', async () => {
+  it('shows invalid guidance for keyboard mash without a recommendation', async () => {
     const user = userEvent.setup()
     renderExplorer()
     await user.type(screen.getByRole('textbox', { name: /tell us what your business does/i }), 'asdfghjkl')
     expect(await screen.findAllByText(/clearer business description/i)).not.toHaveLength(0)
+    expect(screen.queryByText('Customer Growth System')).not.toBeInTheDocument()
     expect(screen.queryByText('Email Automation')).not.toBeInTheDocument()
   })
 
@@ -62,7 +68,7 @@ describe('SectorFitExplorer', () => {
     expect(await screen.findByText(/strong match/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /clear business description/i }))
     expect(input).toHaveValue('')
-    expect(screen.getByText(/enter a business type/i)).toBeInTheDocument()
+    expect(screen.getByText(/likely stall and a practical place to start/i)).toBeInTheDocument()
   })
 
   it('enforces max length on paste', async () => {

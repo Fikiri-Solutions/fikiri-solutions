@@ -13,6 +13,7 @@ const EXACT = new Set([
   '/faq',
   '/services-landing',
   '/ai-landing',
+  '/industries',
   '/industries/landscaping',
   '/industries/restaurant',
   '/industries/medical',

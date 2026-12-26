@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { RadiantLayout, Gradient, Container, Reveal } from '../components/radiant';
+import { RadiantLayout, Gradient, Container, Reveal, Button, Heading, Subheading } from '../components/radiant';
 import { MarketingChatWidget } from '../components/MarketingChatWidget';
 import { TableScroll } from '../components/TableScroll';
 import { useAuth } from '../contexts/AuthContext';
 import { apiClient } from '../services/apiClient';
 import { useToast } from '../components/Toast';
 import { 
-  Check, 
+    Check, 
   Star,
   Loader2,
   CreditCard
 } from 'lucide-react';
 import { PageMeta } from '../components/PageMeta';
+import {
+  BUSINESS_PROBLEMS,
+  ENGAGEMENT_STEPS,
+  FLAGSHIP_OFFERS,
+} from '../lib/consultingCatalog';
 
 interface PricingTier {
   name: string;
@@ -159,20 +164,19 @@ const PricingPage: React.FC = () => {
     },
     {
       name: 'Business',
-      price: billingPeriod === 'monthly' ? 199 : (199 * 12) - Math.round(199 * 12 * 0.10), // Exactly 10% discount
+      price: billingPeriod === 'monthly' ? 199 : 1990, // Live yearly amount: two months free
       period: billingPeriod === 'monthly' ? '/month' : '/year',
-      description: 'For established businesses needing comprehensive workflows and support',
+      description: 'For established businesses that need higher software limits',
       responses_limit: 4000,
       features: [
         '4,000 AI responses per month',
-        'White-label options',
-        'Custom integrations',
         '10,000 emails/month',
-        'Phone support',
-        'Advanced analytics',
-        'Multi-user access',
+        'Advanced CRM features',
+        'Priority email support',
+        'Usage analytics',
         'API access',
-        'Custom workflows'
+        'Workflow automation (includes partial actions)',
+        'Optional integrations'
       ],
       cta: 'Start Free Trial',
       buttonStyle: 'bg-brand-primary hover:bg-fikiri-400 text-white'
@@ -182,17 +186,15 @@ const PricingPage: React.FC = () => {
       price: billingPeriod === 'monthly' ? 499 : (499 * 12) - Math.round(499 * 12 * 0.10), // Exactly 10% discount
       period: billingPeriod === 'monthly' ? '/month' : '/year',
       description: 'For large organizations with custom requirements and governance',
-      responses_limit: 'unlimited',
+      responses_limit: 20000,
       features: [
-        'Unlimited AI responses',
-        'Custom AI training',
-        'Dedicated support team',
-        'Documented support response targets',
-        'Unlimited emails',
-        'White-label platform',
-        'Custom integrations',
-        'On-premise deployment',
-        'Advanced security'
+        '20,000 AI responses per month',
+        '50,000 emails/month',
+        'Higher limits only by written agreement',
+        'Advanced CRM features',
+        'Usage analytics',
+        'API access',
+        'Contact Sales for the written scope'
       ],
       cta: 'Contact Sales',
       buttonStyle: 'bg-brand-primary hover:bg-fikiri-400 text-white'
@@ -203,22 +205,22 @@ const PricingPage: React.FC = () => {
     {
       category: 'Core Features',
       features: [
-        { name: 'AI Responses per month', starter: '200', growth: '800', business: '4,000', enterprise: 'Unlimited' },
+        { name: 'AI Responses per month', starter: '200', growth: '800', business: '4,000', enterprise: '20,000' },
         { name: 'Core email automation', starter: true, growth: true, business: true, enterprise: true },
-        { name: 'Email limit per month', starter: '500', growth: '2,000', business: '10,000', enterprise: 'Unlimited' },
-        { name: 'CRM integration', starter: 'Basic', growth: 'Advanced', business: 'Advanced', enterprise: 'Custom' },
-        { name: 'Analytics', starter: 'Basic', growth: 'Advanced', business: 'Advanced', enterprise: 'Custom' },
-        { name: 'Integrations', starter: 'Optional add-ons', growth: 'Optional add-ons', business: 'Custom', enterprise: 'Custom' }
+        { name: 'Email limit per month', starter: '500', growth: '2,000', business: '10,000', enterprise: '50,000' },
+        { name: 'CRM integration', starter: 'Basic', growth: 'Advanced', business: 'Advanced', enterprise: 'Advanced' },
+        { name: 'Analytics', starter: 'Basic', growth: 'Advanced', business: 'Advanced', enterprise: 'Advanced' },
+        { name: 'Integrations', starter: 'Optional add-ons', growth: 'Optional add-ons', business: 'Optional add-ons', enterprise: 'Optional add-ons' }
       ]
     },
     {
       category: 'Support & Training',
       features: [
-        { name: 'Support', starter: 'Community', growth: 'Priority Email', business: 'Phone', enterprise: 'Dedicated team' },
-        { name: 'Onboarding', starter: 'Self-service', growth: 'Guided', business: 'White-glove', enterprise: 'Custom' },
-        { name: 'Training', starter: false, growth: false, business: true, enterprise: 'Custom' },
-        { name: 'Documented support targets', starter: false, growth: false, business: false, enterprise: true },
-        { name: 'Multi-user access', starter: false, growth: false, business: true, enterprise: true },
+        { name: 'Support', starter: 'Community', growth: 'Priority Email', business: 'Priority Email', enterprise: 'Contact Sales' },
+        { name: 'Onboarding', starter: 'Self-service', growth: 'Self-service', business: 'Self-service', enterprise: 'Written scope' },
+        { name: 'Training', starter: false, growth: false, business: false, enterprise: false },
+        { name: 'Documented support targets', starter: false, growth: false, business: false, enterprise: false },
+        { name: 'User seats', starter: '1', growth: '3', business: '3', enterprise: '3' },
         { name: 'API access', starter: false, growth: false, business: true, enterprise: true }
       ]
     }
@@ -229,94 +231,220 @@ const PricingPage: React.FC = () => {
       <PageMeta route="/pricing" />
       <div className="relative min-h-dvh overflow-x-clip pb-[max(7rem,calc(env(safe-area-inset-bottom)+5.5rem))] sm:pb-[env(safe-area-inset-bottom)]">
         <div className="relative z-10">
-      {/* Hero Section */}
-      <section className="relative z-10 py-8 sm:py-12">
+      <section className="relative z-10 pb-8 pt-10 sm:pb-10 sm:pt-14" aria-labelledby="pricing-heading">
         <Container>
-          <div className="max-w-4xl mx-auto text-center">
-            <Reveal direction="up">
-              <h1 className="text-3xl font-bold mb-4 text-white sm:text-4xl md:text-5xl lg:text-6xl">
-                Plans for businesses of any size
-              </h1>
-              <p className="text-base sm:text-xl text-white/85 mb-3">
-                Get all the Fikiri Solutions features — pay for what you use
-              </p>
-              <p className="text-sm text-white/75 mb-4 leading-relaxed">
-                Verified now: core CRM, lead capture, and core automation actions. Optional integrations: Gmail, Outlook, Twilio, Slack, Stripe.
-                Some advanced automation actions are marked partial or coming soon.
-              </p>
-              <p className="text-sm text-white/75 mb-8 px-1 sm:px-0">
-                {purchaseType === 'trial' ? (
-                  <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 text-center">
-                    <CreditCard className="h-4 w-4 shrink-0" aria-hidden />
-                    <span>Card required for free trial verification. No charge during your 7-day trial.</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 text-center">
-                    <CreditCard className="h-4 w-4 shrink-0" aria-hidden />
-                    <span>Start using all features immediately. Charged today.</span>
-                  </span>
-                )}
-              </p>
-            </Reveal>
-
-            {/* Billing Toggle */}
-            <Reveal direction="up" delay={0.12} className="flex flex-col items-center justify-center mb-8 gap-4">
-              <div className="bg-white/90 backdrop-blur-sm rounded-lg p-1 border border-white/20 shadow-sm flex flex-col sm:flex-row w-full sm:w-auto">
-                <button
-                  onClick={() => setBillingPeriod('monthly')}
-                  className={`min-h-[44px] px-4 sm:px-6 py-2.5 rounded-md font-medium touch-manipulation transition-all duration-300 ${
-                    billingPeriod === 'monthly'
-                      ? 'bg-brand-primary text-white'
-                      : 'text-stone-800 hover:bg-stone-100'
-                  }`}
-                >
-                  Monthly
-                </button>
-                <button
-                  onClick={() => setBillingPeriod('yearly')}
-                  className={`min-h-[44px] px-4 sm:px-6 py-2.5 rounded-md font-medium touch-manipulation transition-all duration-300 ${
-                    billingPeriod === 'yearly'
-                      ? 'bg-brand-primary text-white'
-                      : 'text-stone-800 hover:bg-stone-100'
-                  }`}
-                >
-                  <span>Yearly</span>
-                  <span className="ml-2 text-xs bg-green-600 text-white px-2 py-1 rounded-full">Save 10%</span>
-                </button>
-              </div>
-
-              <div className="bg-white/90 backdrop-blur-sm rounded-lg p-1 border border-white/20 shadow-sm flex flex-col sm:flex-row w-full sm:w-auto">
-                <button
-                  onClick={() => setPurchaseType('trial')}
-                  className={`min-h-[44px] px-4 sm:px-6 py-2.5 rounded-md font-medium touch-manipulation transition-all duration-300 ${
-                    purchaseType === 'trial'
-                      ? 'bg-brand-primary text-white'
-                      : 'text-stone-800 hover:bg-stone-100'
-                  }`}
-                >
-                  <span>Free Trial</span>
-                  <span className="ml-2 text-xs bg-brand-primary/90 text-white px-2 py-1 rounded-full">7 days</span>
-                </button>
-                <button
-                  onClick={() => setPurchaseType('immediate')}
-                  className={`min-h-[44px] px-4 sm:px-6 py-2.5 rounded-md font-medium touch-manipulation transition-all duration-300 ${
-                    purchaseType === 'immediate'
-                      ? 'bg-brand-primary text-white'
-                      : 'text-stone-800 hover:bg-stone-100'
-                  }`}
-                >
-                  Start Now
-                </button>
-              </div>
-            </Reveal>
-          </div>
+          <Reveal direction="up" className="max-w-3xl">
+            <Subheading dark>Pricing</Subheading>
+            <Heading as="h1" id="pricing-heading" dark className="mt-2">
+              Know what you are paying for before the work starts.
+            </Heading>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
+              Most projects start with a stalled inquiry, a repeated handoff, or a website that never
+              reaches the next step. Custom work is scoped in a statement of work. Platform plans stay
+              published if you want the Fikiri workspace.
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Button to="/intake">Discuss your project</Button>
+              <a
+                href="#platform-plans"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-white/10 px-4 py-2 text-center font-serif font-medium text-white ring-1 ring-white/20 hover:bg-white/15"
+              >
+                See platform plans
+              </a>
+            </div>
+          </Reveal>
         </Container>
       </section>
 
-      {/* Pricing Cards - Radiant-style gradient behind */}
-      <section className="relative py-14 sm:py-20 z-10 overflow-x-hidden">
+      <div
+        data-surface="light"
+        className="relative z-10 bg-[#f3ebe3] py-14 text-stone-900 sm:py-16 lg:py-20"
+      >
+        <Container>
+          <Reveal direction="up">
+            <Subheading>Where work gets stuck</Subheading>
+            <Heading as="h2" className="mt-2 max-w-3xl">
+              The price follows the problem, not a software category.
+            </Heading>
+          </Reveal>
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {BUSINESS_PROBLEMS.map((problem) => (
+              <article key={problem.title} className="rounded-2xl border border-stone-200 bg-white px-5 py-5">
+                <h3 className="font-serif text-lg font-medium text-stone-900">{problem.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-stone-700">{problem.body}</p>
+              </article>
+            ))}
+          </div>
+
+          <Reveal direction="up" className="mt-14">
+            <Subheading>What we do</Subheading>
+            <Heading as="h2" className="mt-2 max-w-3xl">
+              Three outcomes, then the smallest useful fix.
+            </Heading>
+          </Reveal>
+          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {FLAGSHIP_OFFERS.map((offer) => (
+              <article key={offer.id} className="flex h-full flex-col rounded-2xl border border-stone-200 bg-white px-5 py-6">
+                <h3 className="font-serif text-xl font-medium text-stone-900">{offer.name}</h3>
+                <p className="mt-3 text-sm font-medium leading-relaxed text-orange-800">{offer.pain}</p>
+                <p className="mt-2 text-sm leading-relaxed text-stone-700">{offer.outcome}</p>
+                <Link
+                  to={offer.intakeHref}
+                  className="mt-5 inline-flex min-h-[44px] items-center text-sm font-medium text-orange-800 underline-offset-2 hover:underline"
+                >
+                  {offer.cta}
+                </Link>
+              </article>
+            ))}
+          </div>
+
+          <Reveal direction="up" className="mt-14">
+            <Subheading>How we work</Subheading>
+            <Heading as="h2" className="mt-2 max-w-3xl">
+              Consult, scope, build, then hand off.
+            </Heading>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone-700">
+              A project does not start until the scope is agreed. We do not promise revenue, rankings,
+              lead volume, or a result we have not measured.
+            </p>
+          </Reveal>
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {ENGAGEMENT_STEPS.map((step) => (
+              <article key={step.title} className="rounded-2xl border border-stone-200 bg-white px-5 py-5">
+                <h3 className="font-serif text-lg font-medium text-stone-900">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-stone-700">{step.body}</p>
+              </article>
+            ))}
+          </div>
+
+          <Reveal direction="up" className="mt-14">
+            <Subheading>How pricing works</Subheading>
+            <Heading as="h2" className="mt-2 max-w-3xl">
+              Three paths. Only one of them is a subscription.
+            </Heading>
+          </Reveal>
+          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <article className="rounded-2xl border border-stone-200 bg-white px-5 py-6">
+              <h3 className="font-serif text-xl font-medium text-stone-900">Consulting and implementation</h3>
+              <p className="mt-3 text-sm leading-relaxed text-stone-700">
+                Websites, custom systems, automation, and AI work are scoped after we see the workflow.
+                The proposal names the work, the limits, and the fee. No project begins without agreement.
+              </p>
+              <Button to="/intake" className="mt-5">
+                Discuss your project
+              </Button>
+            </article>
+            <article className="rounded-2xl border border-stone-200 bg-white px-5 py-6">
+              <h3 className="font-serif text-xl font-medium text-stone-900">Fikiri platform access</h3>
+              <p className="mt-3 text-sm leading-relaxed text-stone-700">
+                Published monthly and yearly plans cover email, CRM, and automation in the Fikiri
+                application. Trials and checkout stay on this page.
+              </p>
+              <a
+                href="#platform-plans"
+                className="mt-5 inline-flex min-h-[44px] items-center text-sm font-medium text-orange-800 underline-offset-2 hover:underline"
+              >
+                See platform plans
+              </a>
+            </article>
+            <article className="rounded-2xl border border-stone-200 bg-white px-5 py-6">
+              <h3 className="font-serif text-xl font-medium text-stone-900">Ongoing care</h3>
+              <p className="mt-3 text-sm leading-relaxed text-stone-700">
+                Optional monthly care covers systems we built or agreed to maintain. List rates are
+                $125, $250, or $500 per month. Extra approved time is $125 per hour. Third-party
+                software stays the client’s cost. Larger changes need a separate statement of work.
+              </p>
+              <Link
+                to="/intake?services=ongoing_care"
+                className="mt-5 inline-flex min-h-[44px] items-center text-sm font-medium text-orange-800 underline-offset-2 hover:underline"
+              >
+                Discuss ongoing support
+              </Link>
+            </article>
+          </div>
+        </Container>
+      </div>
+
+      <section id="platform-plans" className="relative py-14 sm:py-20 z-10 overflow-x-hidden">
         <Gradient className="absolute inset-x-2 top-24 bottom-0 rounded-3xl ring-1 ring-black/5 ring-inset opacity-30" />
         <Container className="relative">
+          <Reveal direction="up" className="mx-auto mb-10 max-w-3xl text-center">
+            <h2 className="text-3xl font-bold text-white sm:text-4xl">Platform plans</h2>
+            <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">
+              These prices are for Fikiri application access. They are separate from consulting,
+              implementation, and monthly care. Phone support, training, custom integrations, and
+              dedicated support are scoped in a statement of work or care plan.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-white/75">
+              Verified now: core CRM, lead capture, and core automation actions. Optional integrations:
+              Gmail, Outlook, Twilio, Slack, Stripe. Some advanced automation actions are marked partial
+              or coming soon.
+            </p>
+            <p className="mt-4 text-sm text-white/75">
+              {purchaseType === 'trial' ? (
+                <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 text-center">
+                  <CreditCard className="h-4 w-4 shrink-0" aria-hidden />
+                  <span>Card required for free trial verification. No charge during your 7-day trial.</span>
+                </span>
+              ) : (
+                <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 text-center">
+                  <CreditCard className="h-4 w-4 shrink-0" aria-hidden />
+                  <span>Start using all features immediately. Charged today.</span>
+                </span>
+              )}
+            </p>
+          </Reveal>
+
+          <Reveal direction="up" delay={0.12} className="mb-10 flex flex-col items-center justify-center gap-4">
+            <div className="bg-white/90 backdrop-blur-sm rounded-lg p-1 border border-white/20 shadow-sm flex flex-col sm:flex-row w-full sm:w-auto">
+              <button
+                onClick={() => setBillingPeriod('monthly')}
+                className={`min-h-[44px] px-4 sm:px-6 py-2.5 rounded-md font-medium touch-manipulation transition-all duration-300 ${
+                  billingPeriod === 'monthly'
+                    ? 'bg-brand-primary text-white'
+                    : 'text-stone-800 hover:bg-stone-100'
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                onClick={() => setBillingPeriod('yearly')}
+                className={`min-h-[44px] px-4 sm:px-6 py-2.5 rounded-md font-medium touch-manipulation transition-all duration-300 ${
+                  billingPeriod === 'yearly'
+                    ? 'bg-brand-primary text-white'
+                    : 'text-stone-800 hover:bg-stone-100'
+                }`}
+              >
+                <span>Yearly</span>
+                <span className="ml-2 text-xs bg-green-600 text-white px-2 py-1 rounded-full">Annual rate</span>
+              </button>
+            </div>
+
+            <div className="bg-white/90 backdrop-blur-sm rounded-lg p-1 border border-white/20 shadow-sm flex flex-col sm:flex-row w-full sm:w-auto">
+              <button
+                onClick={() => setPurchaseType('trial')}
+                className={`min-h-[44px] px-4 sm:px-6 py-2.5 rounded-md font-medium touch-manipulation transition-all duration-300 ${
+                  purchaseType === 'trial'
+                    ? 'bg-brand-primary text-white'
+                    : 'text-stone-800 hover:bg-stone-100'
+                }`}
+              >
+                <span>Free Trial</span>
+                <span className="ml-2 text-xs bg-brand-primary/90 text-white px-2 py-1 rounded-full">7 days</span>
+              </button>
+              <button
+                onClick={() => setPurchaseType('immediate')}
+                className={`min-h-[44px] px-4 sm:px-6 py-2.5 rounded-md font-medium touch-manipulation transition-all duration-300 ${
+                  purchaseType === 'immediate'
+                    ? 'bg-brand-primary text-white'
+                    : 'text-stone-800 hover:bg-stone-100'
+                }`}
+              >
+                Start Now
+              </button>
+            </div>
+          </Reveal>
+
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 md:gap-8">
             {pricingTiers.map((tier, index) => (
               <Reveal
@@ -405,101 +533,6 @@ const PricingPage: React.FC = () => {
         </Container>
       </section>
 
-      {/* Consultation & Implementation Services */}
-      <section className="relative py-14 sm:py-20 z-10 overflow-x-hidden">
-        <Container>
-          <Reveal direction="up" className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
-              Consultation & Implementation
-            </h2>
-            <p className="text-lg text-white/80 max-w-3xl mx-auto">
-              Subscription gives you platform access. Consultation covers hands-on setup so your CRM, inbox, and
-              automation work reliably for your team.
-            </p>
-          </Reveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <Reveal direction="left" delay={0.08} className="bg-white/[0.95] backdrop-blur-sm rounded-2xl p-6 border border-white/30 shadow-sm shadow-orange-950/15">
-              <h3 className="text-xl font-semibold text-stone-900 mb-3">Workflow Diagnostic</h3>
-              <p className="text-stone-700 text-sm mb-4">
-                We review one part of your business from start to finish and show where time is being lost.
-              </p>
-              <ul className="space-y-2 text-sm text-stone-800">
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-700" aria-hidden />
-                  Simple map of how work happens now vs. how it should work
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-700" aria-hidden />
-                  Clear checklist of what can be automated now (and what should wait)
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-700" aria-hidden />
-                  Realistic estimate of time and cost savings
-                </li>
-              </ul>
-            </Reveal>
-
-            <Reveal direction="up" delay={0.16} className="bg-white/[0.95] backdrop-blur-sm rounded-2xl p-6 border border-white/30 shadow-sm shadow-orange-950/15">
-              <h3 className="text-xl font-semibold text-stone-900 mb-3">Foundations Sprint</h3>
-              <p className="text-stone-700 text-sm mb-4">
-                We clean up your CRM and inbox so automation works reliably.
-              </p>
-              <ul className="space-y-2 text-sm text-stone-800">
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-700" aria-hidden />
-                  Clear rules for who owns each lead and next step
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-700" aria-hidden />
-                  Better email routing and response templates
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-700" aria-hidden />
-                  3-5 simple numbers to track progress
-                </li>
-              </ul>
-            </Reveal>
-
-            <Reveal direction="right" delay={0.24} className="bg-white/[0.95] backdrop-blur-sm rounded-2xl p-6 border border-white/30 shadow-sm shadow-orange-950/15">
-              <h3 className="text-xl font-semibold text-stone-900 mb-3">Automation Build Sprint</h3>
-              <p className="text-stone-700 text-sm mb-4">
-                We build one automation from start to finish, train your team, and support rollout.
-              </p>
-              <ul className="space-y-2 text-sm text-stone-800">
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-700" aria-hidden />
-                  End-to-end automation delivery
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-700" aria-hidden />
-                  Live testing with your real scenarios
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-green-700" aria-hidden />
-                  30 days of in-scope fixes after launch
-                </li>
-              </ul>
-            </Reveal>
-          </div>
-
-          <Reveal direction="up" delay={0.1} className="mt-8 bg-orange-50 border border-orange-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-orange-950">Not sure where to start?</p>
-              <p className="text-sm text-orange-900">
-                Book a consultation and we will tell you if a diagnostic is the right next step.
-              </p>
-            </div>
-            <button
-              onClick={() => navigate('/contact')}
-              className="px-4 py-2 bg-brand-primary hover:bg-fikiri-400 text-white font-medium rounded-lg transition-all duration-300"
-            >
-              Book Consultation
-            </button>
-          </Reveal>
-        </Container>
-      </section>
-
       {/* Feature Comparison */}
       <section className="relative py-14 sm:py-20 z-10">
         <Container>
@@ -574,7 +607,7 @@ const PricingPage: React.FC = () => {
         <Container>
           <Reveal direction="up">
           <p className="text-center text-white/80 text-sm sm:text-base">
-            Questions about plans or trials?{' '}
+            Questions about consulting, plans, or trials?{' '}
             <Link to="/faq" className="font-medium text-orange-300 hover:text-orange-200 underline-offset-4 hover:underline">
               Read the FAQ
             </Link>

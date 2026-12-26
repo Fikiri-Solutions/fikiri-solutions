@@ -8,9 +8,15 @@ const inImages = (file: string) => publicAsset(`images/${file}`)
  */
 export const publicMedia = {
   about: {
-    serviceEmail: inImages('about-service-email.png'),
-    serviceCrm: inImages('about-service-crm.png'),
-    serviceAi: inImages('about-service-ai.png'),
+    services: {
+      websites: inImages('about-service-email.png'),
+      'custom-software': inImages('about-service-custom-software-board.jpg'),
+      automation: inImages('about-service-automation-flow.jpg'),
+      ai: inImages('about-service-ai.png'),
+      growth: inImages('about-service-growth-path.jpg'),
+      cloud: inImages('about-service-cloud.jpg'),
+      care: inImages('about-service-care.jpg'),
+    },
   },
   landing: {
     /** Approved production hero plates — compositing only; do not recreate. */
@@ -35,6 +41,27 @@ export const publicMedia = {
       /** Person + tablet (lifestyle) — not the in-app UI snapshot; that’s `tab.crm` below Features. */
       crm: inImages('landing-bento-crm.png'),
       automation: inImages('automation.png'),
+    },
+    services: {
+      websites: inImages('landing-service-websites-storefront.jpg'),
+      'custom-software': inImages('landing-service-custom-software-board.jpg'),
+      automation: inImages('landing-service-automation-loop.jpg'),
+      ai: inImages('landing-service-ai-review.jpg'),
+      growth: inImages('landing-service-growth-seo-report.jpg'),
+      cloud: inImages('landing-service-cloud-racks.jpg'),
+      care: inImages('landing-service-care-checklist.jpg'),
+    },
+    industries: {
+      automotive: inImages('landing-industry-automotive.jpg'),
+      'home-services': inImages('landing-industry-home-services.jpg'),
+      healthcare: inImages('landing-industry-healthcare.jpg'),
+      education: inImages('landing-industry-education.jpg'),
+      retail: inImages('landing-industry-retail.jpg'),
+      hospitality: inImages('landing-industry-hospitality.jpg'),
+      professional: inImages('landing-industry-professional.jpg'),
+      nonprofits: inImages('landing-industry-nonprofits.jpg'),
+      enterprise: inImages('landing-industry-enterprise-systems.jpg'),
+      events: inImages('landing-industry-events.jpg'),
     },
     tab: {
       /** Retina product previews (2× Lanczos export) — workspace strip below Features. */

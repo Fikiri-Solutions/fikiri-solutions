@@ -12,13 +12,13 @@ from core.database_optimization import db_optimizer
 
 logger = logging.getLogger(__name__)
 
-# `-1` means unlimited.
+# `-1` means unlimited. Enterprise uses published default caps; higher limits need a written agreement.
 TIER_USAGE_LIMITS: Dict[str, Dict[str, int]] = {
     "free": {"ai_responses": 50, "email_processing": 100},
     "starter": {"ai_responses": 200, "email_processing": 500},
     "growth": {"ai_responses": 800, "email_processing": 2000},
     "business": {"ai_responses": 4000, "email_processing": 10000},
-    "enterprise": {"ai_responses": -1, "email_processing": -1},
+    "enterprise": {"ai_responses": 20000, "email_processing": 50000},
 }
 
 

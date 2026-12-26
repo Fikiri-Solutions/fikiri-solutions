@@ -241,7 +241,7 @@ export function FikiriHeroVisual({ className, children }: FikiriHeroVisualProps)
                   height={narrowViewport ? 1024 : 576}
                   // Sync decode when this plate is the LCP candidate (no growth overlay).
                   decoding={growthVisible ? 'async' : 'sync'}
-                  fetchPriority={growthVisible ? 'low' : 'high'}
+                  {...{ fetchpriority: growthVisible ? 'low' : 'high' }}
                   className="h-full w-auto max-w-none object-contain object-top"
                   style={treeMaskStyle}
                 />
@@ -358,46 +358,53 @@ export function FikiriHeroBrandBlock() {
         </div>
       </RevealItem>
 
-      <ul className="mt-8 hidden w-full max-w-5xl list-none grid-cols-3 gap-6 text-left lg:grid">
+      <RevealItem delay={1.2} yFrom={6} className="mt-5">
+        <p className="text-[0.7rem] font-semibold uppercase tracking-[0.22em] text-orange-300 sm:text-xs">
+          Consult. Build. Automate.
+        </p>
+      </RevealItem>
+
+      <ul className="mt-6 hidden w-full max-w-5xl list-none grid-cols-3 gap-6 text-left lg:grid">
         <li className="min-w-0">
           <RevealItem delay={1.1}>
             <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-orange-300">
-              Smart Communication
+              Custom software
             </p>
             <p className="mt-1 text-xs leading-snug text-white/70">
-              Respond faster. Never miss what matters.
+              Build around how the work actually happens.
             </p>
           </RevealItem>
         </li>
         <li className="min-w-0 text-center">
           <RevealItem delay={1.45}>
             <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-orange-300">
-              Customer Relationships
+              Websites &amp; systems
             </p>
             <p className="mt-1 text-xs leading-snug text-white/70">
-              Know your customers. Strengthen every relationship.
+              Connect the site to quotes, bookings, and follow-up.
             </p>
           </RevealItem>
         </li>
         <li className="min-w-0 text-right">
           <RevealItem delay={1.8}>
             <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-orange-300">
-              Intelligent Automation
+              Practical automation
             </p>
             <p className="mt-1 text-xs leading-snug text-white/70">
-              Automate the friction. Focus on growth.
+              Reduce repeat work without replacing every tool.
             </p>
           </RevealItem>
         </li>
       </ul>
 
       <RevealItem delay={2.7} yFrom={8} className="mt-6 sm:mt-8" duration={0.6}>
-        <h2 className="max-w-3xl font-serif text-xl font-medium leading-snug text-[#f5efe6] sm:text-2xl md:text-3xl">
-          Intelligent systems for the way
-          <br className="hidden sm:block" />{' '}
-          your business{' '}
-          <em className="font-serif italic text-[#d96b28]">actually works.</em>
-        </h2>
+        <h1 className="max-w-3xl font-serif text-xl font-medium leading-snug text-[#f5efe6] sm:text-2xl md:text-3xl">
+          Your business should not have to work around its software.
+        </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/80 sm:mt-4 sm:text-base">
+          We help businesses attract customers, connect their systems, simplify operations and put AI
+          to work where it makes sense.
+        </p>
       </RevealItem>
 
       <span

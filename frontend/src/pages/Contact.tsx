@@ -75,12 +75,21 @@ export const Contact: React.FC = () => {
               <p className="font-serif text-lg text-white/70 mb-2">
                 Questions, feedback, or a demo? We’ll get back to you soon.
               </p>
-              <p className="font-serif text-sm text-white/55 mb-8">
+              <p className="font-serif text-sm text-white/55 mb-3">
                 Ready for a consult? The{' '}
                 <Link to="/intake" className="text-orange-300 font-medium hover:underline">
                   short intake
                 </Link>{' '}
                 takes about a minute so we know what you need before we talk.
+              </p>
+              <p className="font-serif text-sm text-white/55 mb-8">
+                Prefer email?{' '}
+                <a
+                  href="mailto:info@fikirisolutions.com"
+                  className="text-orange-300 font-medium hover:underline"
+                >
+                  info@fikirisolutions.com
+                </a>
               </p>
 
               {success && (

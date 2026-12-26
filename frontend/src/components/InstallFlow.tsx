@@ -189,7 +189,7 @@ const InstallFlow: React.FC<InstallFlowProps> = ({ apiKey, onComplete }) => {
       <div className="space-y-6">
         <div>
           <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Step 1: Copy this code
+            Copy this code
           </p>
           <div className="bg-gray-900 rounded-lg p-4 relative">
             <pre className="text-sm text-gray-100 overflow-x-auto">
@@ -213,7 +213,7 @@ const InstallFlow: React.FC<InstallFlowProps> = ({ apiKey, onComplete }) => {
 
         <div>
           <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Step 2: Paste it
+            Paste it
           </p>
           <div className="bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-lg p-4">
             <p className="text-gray-700 dark:text-gray-300">{config.instruction}</p>
@@ -223,7 +223,7 @@ const InstallFlow: React.FC<InstallFlowProps> = ({ apiKey, onComplete }) => {
         <div className="bg-teal-50 dark:bg-teal-900/30 border border-teal-200 dark:border-teal-800 rounded-lg p-4">
           <div className="flex items-center gap-2">
             <Check className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" />
-            <span className="font-semibold text-teal-900 dark:text-teal-100">Step 3: Done! ✅</span>
+            <span className="font-semibold text-teal-900 dark:text-teal-100">Done! ✅</span>
           </div>
           <p className="mt-2 text-sm text-teal-700 dark:text-teal-200">
             Save and preview your site. The chatbot will appear automatically.

@@ -37,7 +37,7 @@ export const LandscapingLanding: React.FC = () => {
         "Seasonal reminder → Client contacted → Service booked"
       ]}
       pricing={{
-        tier: "Professional",
+        tier: "Growth",
         price: 99,
         features: [
           "Unlimited client management",

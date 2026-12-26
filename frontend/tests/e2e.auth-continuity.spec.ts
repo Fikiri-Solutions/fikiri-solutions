@@ -26,7 +26,7 @@ for (const vp of VIEWPORTS) {
 
       await page.goto('/', { waitUntil: 'domcontentloaded' })
       await expect(page.locator('header')).toBeVisible({ timeout: 10_000 })
-      await expect(page.getByRole('link', { name: /get started/i }).first()).toBeVisible({
+      await expect(page.getByRole('link', { name: /discuss your project/i }).first()).toBeVisible({
         timeout: 10_000,
       })
       await expect(page.getByRole('button', { name: /open main menu/i })).toBeVisible()

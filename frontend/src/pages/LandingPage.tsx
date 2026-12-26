@@ -61,17 +61,14 @@ const LandingPage: React.FC = () => {
 
   const howItWorks = [
     {
-      step: "01",
       title: "Connect Your Accounts",
       description: "Link your email, CRM, and other business tools in minutes"
     },
     {
-      step: "02", 
       title: "Automate Workflows",
       description: "Set up intelligent automations that work 24/7 for your business"
     },
     {
-      step: "03",
       title: "Scale Your Business",
       description: "Watch your efficiency soar as AI handles routine tasks"
     }
@@ -414,9 +411,6 @@ const LandingPage: React.FC = () => {
                 transition={{ duration: 0.8, delay: index * 0.2 }}
                 className="text-center"
               >
-                <div className="w-16 h-16 bg-gradient-to-r from-orange-500 to-red-500 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <span className="text-2xl font-bold">{step.step}</span>
-                </div>
                 <h3 className="text-2xl font-semibold mb-4 bg-gradient-to-r from-orange-400 via-orange-500 to-blue-500 bg-clip-text text-transparent">{step.title}</h3>
                 <p className="text-white">{step.description}</p>
               </motion.div>

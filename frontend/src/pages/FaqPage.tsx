@@ -8,9 +8,19 @@ import { ArrowRight } from 'lucide-react'
 /** Pricing & product FAQs (moved from /pricing). */
 export const PRICING_FAQ_ITEMS = [
   {
+    question: 'Do I need a Fikiri subscription to work with you?',
+    answer:
+      'No. Fikiri consults, builds custom systems, and supports agreed work. The Fikiri platform is an optional product pathway with its own plans and trial. Custom projects are scoped separately.',
+  },
+  {
+    question: 'What happens after I submit the consultation form?',
+    answer:
+      'We review what you shared and discuss the right next step, whether that is a focused improvement, a custom build, or an existing solution. A project does not start until scope and agreement are in place.',
+  },
+  {
     question: 'Which plan is right for me?',
     answer:
-      'We help businesses of all sizes save money through automation. Starter is great for small businesses getting started. Growth fits teams that need more automation and higher limits. Business is for established companies, and Enterprise is for large organizations with custom needs.',
+      'Platform plans cover Fikiri application access and monthly usage limits. Starter and Growth are $49 and $99. Business is the higher-limit software plan. Enterprise is Contact Sales, with published default caps and any increase set in writing. Implementation, training, and ongoing care are separate from the subscription.',
   },
   {
     question: 'Can I change plans anytime?',
@@ -19,7 +29,8 @@ export const PRICING_FAQ_ITEMS = [
   },
   {
     question: 'Do you offer a free trial?',
-    answer: 'Yes, all plans come with a 7-day free trial. No credit card required to get started.',
+    answer:
+      'Yes. All plans include a 7-day free trial. A card is required for verification, and you are not charged during the trial.',
   },
   {
     question: 'What happens if I exceed my response limit?',
@@ -46,7 +57,7 @@ const FaqPage: React.FC = () => {
                   Frequently asked questions
                 </h1>
                 <p className="mb-8 font-serif text-lg text-white/65">
-                  Billing, plans, and how Fikiri fits your team.
+                  Consulting, platform plans, and how Fikiri fits your team.
                 </p>
                 <Link
                   to="/pricing"

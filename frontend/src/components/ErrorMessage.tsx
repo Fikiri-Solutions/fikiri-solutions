@@ -66,11 +66,11 @@ export const ErrorMessage: React.FC<ErrorMessageProps> = ({
             {message}
           </p>
           {steps && steps.length > 0 && (
-            <ol className={`text-sm ${config.textColor} mt-3 ml-4 list-decimal space-y-1`}>
+            <ul className={`text-sm ${config.textColor} mt-3 space-y-1`}>
               {steps.map((step, index) => (
                 <li key={index}>{step}</li>
               ))}
-            </ol>
+            </ul>
           )}
         </div>
         {onDismiss && (

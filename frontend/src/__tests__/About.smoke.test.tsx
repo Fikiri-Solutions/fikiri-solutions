@@ -69,12 +69,29 @@ describe('About page narrative smoke', () => {
     expect(
       screen.getByRole('heading', { name: /the systems we build around that process/i })
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /email automation/i })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /crm management/i })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /ai assistant/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /websites & ecommerce/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /custom software & business systems/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /ai solutions & assistants/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /ongoing care & maintenance/i })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /websites & ecommerce screen/i })).toHaveAttribute(
+      'src',
+      expect.stringContaining('about-service-email.png')
+    )
+    expect(screen.getByRole('img', { name: /ongoing care & maintenance photo/i })).toHaveAttribute(
+      'src',
+      expect.stringContaining('about-service-care.jpg')
+    )
+    expect(screen.getByRole('img', { name: /custom software & business systems screen/i })).toHaveAttribute(
+      'src',
+      expect.stringContaining('about-service-custom-software-board.jpg')
+    )
+    expect(screen.getByRole('img', { name: /business automation & integrations screen/i })).toHaveAttribute(
+      'src',
+      expect.stringContaining('about-service-automation-flow.jpg')
+    )
 
-    await user.click(screen.getByRole('button', { name: /email automation/i }))
-    expect(screen.getByText(/classify and route messages/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /websites & ecommerce/i }))
+    expect(screen.getByText(/business websites, redesigns, product catalogs/i)).toBeInTheDocument()
   })
 
   it('renders principles and practice flows', () => {
@@ -91,15 +108,15 @@ describe('About page narrative smoke', () => {
 
   it('keeps the footer CTA and does not host Sector Fit', () => {
     renderAbout()
-    expect(screen.getByRole('heading', { name: /ready to map your workflow/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /start a workflow conversation/i })).toHaveAttribute(
+    expect(screen.getByRole('heading', { name: /tell us one problem you'd like to solve/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /discuss your project/i })).toHaveAttribute(
       'href',
       '/intake'
     )
     expect(screen.getByRole('link', { name: /see pricing/i })).toHaveAttribute('href', '/pricing')
 
     expect(
-      screen.queryByRole('heading', { name: /see how fikiri fits your sector/i })
+      screen.queryByRole('heading', { name: /find the bottleneck, then the next step/i })
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('textbox', { name: /tell us what your business does/i })

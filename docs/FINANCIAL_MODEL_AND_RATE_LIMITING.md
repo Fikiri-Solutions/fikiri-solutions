@@ -48,7 +48,7 @@ Use this as the active baseline for infrastructure assumptions until the plan ch
 | **Pinecone** | Vector search (RAG) | Per index + queries; low $/tenant unless heavy RAG (§2.3) |
 | **Overage** (your product) | Email/lead/AI over plan limits | You charge $0.02 / $0.10 / $0.05; your cost is mainly OpenAI for extra AI, rest is margin |
 
-**Per-customer variable (within plan limits):** see §3 table — roughly **$1.60–1.85** (Starter), **$3.40–4.20** (Growth), **$10–14** (Business) per paying customer/month. Enterprise is unbounded without a cap/alert.
+**Per-customer variable (within plan limits):** see §3 table — roughly **$1.60–1.85** (Starter), **$3.40–4.20** (Growth), **$10–14** (Business) per paying customer/month. Enterprise defaults to 20,000 AI responses and 50,000 emails; higher limits need a written agreement.
 
 ### Foreseeable expenses as you grow
 
@@ -92,12 +92,14 @@ Use this as the active baseline for infrastructure assumptions until the plan ch
 
 ## 1. What You Charge (Prices)
 
-| Tier        | Monthly | Annual (10% off) | Emails/mo | Leads | AI responses/mo | Users |
-|------------|---------|------------------|-----------|-------|------------------|-------|
+| Tier        | Monthly | Annual | Emails/mo | Leads | AI responses/mo | Users |
+|------------|---------|--------|-----------|-------|------------------|-------|
 | **Starter**   | $49   | $529             | 500       | 100   | 200              | 1     |
 | **Growth**    | $99   | $1,069           | 2,000     | 1,000 | 800              | 3     |
-| **Business**  | $199  | $2,149           | 10,000    | 5,000 | 4,000            | ∞     |
-| **Enterprise**| $499  | $5,389           | ∞         | ∞     | ∞                | ∞     |
+| **Business**  | $199  | $1,990           | 10,000    | 5,000 | 4,000            | 3     |
+| **Enterprise**| $499  | $5,389           | 50,000    | 20,000| 20,000           | 3     |
+
+Business yearly is the live Stripe amount, two months free. Starter, Growth, and Enterprise yearly stay about 10% off. Higher Enterprise limits or seats need a written agreement.
 
 **Overage** (billing_manager): Email **$0.02** each · Lead **$0.10** each · AI response **$0.05** each.
 
@@ -124,7 +126,7 @@ Use this as the active baseline for infrastructure assumptions until the plan ch
 | Starter    | 200              | ~$0.20–0.40              |
 | Growth     | 800              | ~$0.80–1.60              |
 | Business   | 4,000            | ~$4–8                    |
-| Enterprise | Unlimited        | Unbounded (needs guardrails) |
+| Enterprise | 20,000           | ~$20–40                  |
 
 **Embeddings** (`core/ai/embedding_client.py`): `text-embedding-ada-002` — ~$0.0001 / 1K input tokens. RAG/FAQ cost scales with docs and queries; usually small per tenant.
 
@@ -182,11 +184,11 @@ Rate limiting, cache, sessions. Cost is infra-level (e.g. Upstash/Render Redis),
 | Starter    | ~$0.20–0.40    | ~$1.72 | ~$1.92–2.12    | ~$47+                  |
 | Growth     | ~$0.80–1.60    | ~$3.17 | ~$4.00–4.80    | ~$94                   |
 | Business   | ~$4–8          | ~$6.07 | ~$10–14        | ~$185                  |
-| Enterprise | Unbounded       | ~$14.77| —              | Add soft cap or alert  |
+| Enterprise | ~$20–40         | ~$14.77| ~$35–55        | Default caps; raise only in writing |
 
 **SMS:** Add **`messages_sent × blended $/segment`** (see §2.2). At **~$0.0083/segment**, ~**20–60 msgs/mo/tenant** → **~$0.17–0.50/mo**; 100 msgs → **~$0.83/mo**. Use invoice-derived blended rate for board-level numbers.
 
-**Summary:** Cost to serve is low vs. revenue. Levers: (1) keep LLM on cheaper models where possible, (2) enforce or monitor AI caps on Enterprise, (3) watch Pinecone/embedding use if RAG scales.
+**Summary:** Cost to serve is low vs. revenue. Levers: (1) keep LLM on cheaper models where possible, (2) enforce the published Enterprise caps of 20,000 AI responses and 50,000 emails, (3) watch Pinecone/embedding use if RAG scales.
 
 ---
 
