@@ -49,6 +49,18 @@ class PublicIntakeE2EAdversarial(unittest.TestCase):
 
     def setUp(self):
         reset_lead_slack_dedupe_cache()
+        from core.rate_limiter import RateLimitResult
+
+        # The suite exceeds the real 10/hour per-IP limit from one test-client IP.
+        # test_rate_limit_returns_structured_429 overrides this with its own patch.
+        limiter = patch(
+            "core.contact_api.check_public_intake_rate_limit",
+            return_value=RateLimitResult(
+                allowed=True, remaining=10, reset_time=0, retry_after=0, limit=10
+            ),
+        )
+        limiter.start()
+        self.addCleanup(limiter.stop)
 
     def _post(self, payload, headers=None):
         return self.client.post(
