@@ -493,3 +493,99 @@ def test_lead_intake_same_email_stays_tenant_scoped(client, monkeypatch):
         ("jordan@example.com",),
     )
     assert len(rows) == 2
+
+
+_RUN_OK = {
+    "workspace": "fikiri",
+    "script_path": "f/lead_management/lead_intake",
+    "wait": False,
+    "http_status": 201,
+    "job_id": "job-alert",
+}
+
+
+def _post(client, path, body):
+    return client.post(
+        f"/api/internal/automation/jobs/{path}",
+        data=json.dumps(body),
+        content_type="application/json",
+        headers={"X-API-Key": "fik_test"},
+    )
+
+
+def test_lead_intake_alerts_slack_and_business_email_once(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    body = {
+        "trigger_id": "trig_lead_alert",
+        "lead": {"email": "sam@example.com", "name": "Sam <!channel>", "phone": "555-0100"},
+    }
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ) as slack, patch("core.contact_api._send_contact_email", return_value=True) as email:
+        first = _post(client, "lead-intake", body)
+        again = _post(client, "lead-intake", body)
+
+    assert first.status_code == 202
+    assert again.get_json()["duplicate"] is True
+    assert slack.call_count == 1
+    assert email.call_count == 1
+    fields = {f["title"]: f["value"] for f in slack.call_args.kwargs["fields"]}
+    assert fields["Email"] == "sam@example.com"
+    assert fields["Tenant"] == "fikiri"
+    to_email, subject, html_body = email.call_args.args
+    assert to_email == "info@fikirisolutions.com"
+    assert subject.startswith("New lead: Sam")
+    assert "&lt;!channel&gt;" in html_body and "<!channel>" not in html_body
+
+
+def test_interactive_intake_alerts_only_when_complete(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    later = _interactive_body(trigger_id="trig_alert_3")
+    later["event"] = dict(later["event"], event_id="evt-3", fields={"phone": "555-0101"})
+
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ) as slack, patch("core.contact_api._send_contact_email", return_value=True) as email:
+        assert _post(client, "interactive-intake", _interactive_body(trigger_id="trig_alert_1")).status_code == 202
+        assert slack.call_count == 0 and email.call_count == 0
+
+        pending = db_optimizer.execute_query(
+            "SELECT pending_request_id FROM automation_intakes WHERE contact_key=?",
+            ("web:fikiri-1",),
+        )[0]["pending_request_id"]
+        done = _interactive_body(trigger_id="trig_alert_2")
+        done["event"] = dict(
+            done["event"],
+            event_id="evt-2",
+            pending_request_id=pending,
+            fields={"email": "jordan@example.com"},
+        )
+        assert _post(client, "interactive-intake", done).status_code == 202
+        assert _post(client, "interactive-intake", done).get_json()["duplicate"] is True
+        assert _post(client, "interactive-intake", later).status_code == 202
+
+    assert slack.call_count == 1
+    assert email.call_count == 1
+    assert slack.call_args.kwargs["title"] == "Intake completed: Jordan Mitchell"
+    fields = {f["title"]: f["value"] for f in slack.call_args.kwargs["fields"]}
+    assert fields["Email"] == "jordan@example.com"
+    assert fields["Contact"] == "web:fikiri-1"
+
+
+def test_failed_alert_does_not_fail_the_intake(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
+        "core.lead_form_notifications.send_lead_slack_notification",
+        side_effect=RuntimeError("slack down"),
+    ), patch("core.contact_api._send_contact_email", return_value=False) as email:
+        resp = _post(
+            client,
+            "lead-intake",
+            {"trigger_id": "trig_lead_alert_fail", "lead": {"email": "kim@example.com"}},
+        )
+    assert resp.status_code == 202
+    assert email.call_count == 1
+    assert get_lead_contact("fikiri", "kim@example.com")["email"] == "kim@example.com"

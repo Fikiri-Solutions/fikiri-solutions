@@ -8,9 +8,11 @@ is not wired here; live Fikiri traffic stays gated for owner review.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import logging
 import sys
+import threading
 import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
@@ -382,12 +384,96 @@ def recover_stale_intake_receipts(*, max_age_s: int = STALE_PROCESSING_SECONDS) 
     return int(changed or 0)
 
 
-def _apply_business_state(source: str, payload: Dict[str, Any]) -> None:
+def _apply_business_state(source: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     if source == INTERACTIVE_SOURCE:
-        _sdk_handle_event(payload["event"])
-        return
+        return _sdk_handle_event(payload["event"])
     if source == LEAD_SOURCE:
-        upsert_lead_contact(payload["tenant_id"], payload["lead"])
+        return upsert_lead_contact(payload["tenant_id"], payload["lead"])
+    return {}
+
+
+def _owner_alert(
+    source: str, payload: Dict[str, Any], state: Dict[str, Any]
+) -> Optional[Tuple[str, Dict[str, Any]]]:
+    """Every lead, and each interactive intake once, on the event that completes it."""
+    if source == LEAD_SOURCE:
+        lead = payload["lead"]
+        details = {
+            key: lead.get(key)
+            for key in ("name", "email", "phone", "company", "requested_service")
+        }
+        return f"New lead: {lead.get('name') or lead.get('email')}", details
+    if (
+        source == INTERACTIVE_SOURCE
+        and state.get("complete")
+        and state.get("accepted")
+        and not state.get("duplicate_event")
+    ):
+        event = payload["event"]
+        details = dict(state.get("collected") or {})
+        details["channel"] = event.get("channel")
+        details["contact"] = event.get("contact_key")
+        return f"Intake completed: {details.get('name') or event.get('contact_key')}", details
+    return None
+
+
+def _send_owner_email(subject: str, body: str) -> None:
+    from core.contact_api import CONTACT_TO_EMAIL, _send_contact_email
+
+    if not _send_contact_email(CONTACT_TO_EMAIL, subject, body):
+        logger.warning("automation_intake_owner_email_not_sent")
+
+
+def _notify_owner(source: str, payload: Dict[str, Any], state: Dict[str, Any]) -> None:
+    """Slack plus the business inbox. Never raises: the intake is already saved."""
+    alert = _owner_alert(source, payload, state)
+    if alert is None:
+        return
+    title, details = alert
+    details["tenant"] = payload["tenant_id"]
+    details["trigger_id"] = payload["trigger_id"]
+    rows = [
+        (key.replace("_", " ").capitalize(), str(value))
+        for key, value in details.items()
+        if value not in (None, "")
+    ]
+
+    from core.lead_form_notifications import (
+        _is_test_mode,
+        lead_dedupe_key,
+        send_lead_slack_notification,
+    )
+
+    try:
+        send_lead_slack_notification(
+            title=title,
+            text="Received through the automation intake API.",
+            fields=[{"title": label, "value": value, "short": True} for label, value in rows],
+            dedupe_key=lead_dedupe_key(source, payload["tenant_id"], payload["trigger_id"]),
+        )
+    except Exception as exc:
+        logger.error("automation_intake_owner_slack_failed: %s", exc)
+
+    try:
+        from core.email_branding import wrap_html_email_body
+
+        body = wrap_html_email_body(
+            "\n".join(
+                f"<p><strong>{html.escape(label)}:</strong> {html.escape(value)}</p>"
+                for label, value in rows
+            )
+        )
+        if _is_test_mode():
+            _send_owner_email(title, body)
+        else:
+            threading.Thread(
+                target=_send_owner_email,
+                args=(title, body),
+                daemon=True,
+                name="intake-owner-email",
+            ).start()
+    except Exception as exc:
+        logger.error("automation_intake_owner_email_failed: %s", exc)
 
 
 def _dispatch(
@@ -457,7 +543,7 @@ def _dispatch(
     assert receipt is not None
 
     try:
-        _apply_business_state(source, payload)
+        state = _apply_business_state(source, payload)
     except Exception as exc:
         logger.error("automation_intake_persist_failed: %s", exc)
         _fail_receipt(source, payload["trigger_id"], error_code="PERSIST_FAILED")
@@ -471,6 +557,7 @@ def _dispatch(
                 "correlation_id": payload["correlation_id"],
             },
         )
+    _notify_owner(source, payload, state)
 
     try:
         run = run_flow(
