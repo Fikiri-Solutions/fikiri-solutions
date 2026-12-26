@@ -145,23 +145,29 @@ def _is_test_mode() -> bool:
     )
 
 
+def _slack_escape(value: str) -> str:
+    """Visitor text must not become Slack mentions (<!channel>) or disguised links (<url|label>)."""
+    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def _build_payload(
     *,
     title: str,
     text: str,
     fields: Optional[List[Dict[str, Any]]],
 ) -> Dict[str, Any]:
+    title = _slack_escape(title)
     attachment: Dict[str, Any] = {
         "color": "#FF6B35",
         "title": title[:200],
-        "text": (text or "")[:1500],
+        "text": _slack_escape(text or "")[:1500],
         "footer": "Fikiri lead intake",
     }
     if fields:
         attachment["fields"] = [
             {
                 "title": str(f.get("title") or "")[:80],
-                "value": str(f.get("value") or "")[:500],
+                "value": _slack_escape(str(f.get("value") or ""))[:500],
                 "short": bool(f.get("short", True)),
             }
             for f in fields

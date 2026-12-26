@@ -118,6 +118,30 @@ class TestLeadFormNotifications(unittest.TestCase):
         clear=False,
     )
     @patch("requests.post")
+    def test_visitor_text_cannot_mention_channel_or_disguise_links(self, mock_post):
+        mock_post.return_value = MagicMock(raise_for_status=MagicMock())
+        send_lead_slack_notification(
+            title="New contact form: <!channel>",
+            text="<!here> <https://evil.test|Reset your password> & more",
+            fields=[{"title": "Company", "value": "<@U123>", "short": True}],
+            blocking=True,
+        )
+        payload = mock_post.call_args.kwargs["json"]
+        attachment = payload["attachments"][0]
+        self.assertEqual(payload["text"], "New contact form: &lt;!channel&gt;")
+        self.assertEqual(
+            attachment["text"],
+            "&lt;!here&gt; &lt;https://evil.test|Reset your password&gt; &amp; more",
+        )
+        self.assertEqual(attachment["fields"][0]["value"], "&lt;@U123&gt;")
+        self.assertNotIn("<", str(payload))
+
+    @patch.dict(
+        os.environ,
+        {"LEAD_SLACK_WEBHOOK_URL": "https://hooks.slack.com/services/LEAD"},
+        clear=False,
+    )
+    @patch("requests.post")
     def test_slack_http_failure_returns_false(self, mock_post):
         mock_post.side_effect = RuntimeError("boom")
         self.assertFalse(
