@@ -35,11 +35,9 @@ def _monitoring_unavailable():
 
 
 def _authenticate_monitoring_admin():
-    """When the monitoring backend is enabled, require Bearer JWT + platform admin."""
+    """Require Bearer JWT + platform admin."""
     from flask import request
 
-    if monitoring_dashboard_system is None:
-        return None
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
         return (
@@ -73,7 +71,9 @@ def _authenticate_monitoring_admin():
 
 
 @monitoring_dashboard_bp.before_request
-def _monitoring_require_admin_when_enabled():
+def _monitoring_require_admin():
+    if request.endpoint == "monitoring_dashboard.health_check":
+        return None
     return _authenticate_monitoring_admin()
 
 

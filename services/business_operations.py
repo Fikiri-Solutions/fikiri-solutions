@@ -10,6 +10,9 @@ from typing import Dict, List, Any, Optional
 from datetime import datetime, timedelta
 import time
 
+from core.jwt_auth import jwt_required
+from core.platform_admin import require_platform_capability
+
 logger = logging.getLogger(__name__)
 
 # ============================================================================
@@ -431,6 +434,8 @@ def create_business_blueprint() -> Blueprint:
         return doc['rendered']
     
     @blueprint.route('/analytics/summary')
+    @jwt_required
+    @require_platform_capability('platform.ops.read')
     def analytics_summary():
         """Get analytics summary"""
         days = request.args.get('days', 30, type=int)
@@ -441,6 +446,8 @@ def create_business_blueprint() -> Blueprint:
         })
     
     @blueprint.route('/analytics/track', methods=['POST'])
+    @jwt_required
+    @require_platform_capability('platform.ops.read')
     def track_event():
         """Track a business event"""
         data = request.get_json()
@@ -458,6 +465,8 @@ def create_business_blueprint() -> Blueprint:
         })
     
     @blueprint.route('/kpi/dashboard')
+    @jwt_required
+    @require_platform_capability('platform.ops.read')
     def kpi_dashboard():
         """Get KPI dashboard"""
         dashboard = business_intelligence.get_kpi_dashboard()
@@ -467,6 +476,8 @@ def create_business_blueprint() -> Blueprint:
         })
     
     @blueprint.route('/kpi/update', methods=['POST'])
+    @jwt_required
+    @require_platform_capability('platform.ops.read')
     def update_kpi():
         """Update a KPI value"""
         data = request.get_json()
@@ -484,6 +495,8 @@ def create_business_blueprint() -> Blueprint:
         })
     
     @blueprint.route('/reports/generate', methods=['POST'])
+    @jwt_required
+    @require_platform_capability('platform.ops.read')
     def generate_report():
         """Generate a business report"""
         data = request.get_json()

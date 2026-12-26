@@ -1020,6 +1020,8 @@ def setup_routes(app):
     @app.route('/demo/chatbot')
     def chatbot_demo():
         """Serve chatbot demo page"""
+        if os.getenv('FLASK_ENV') != 'development':
+            return jsonify({'success': False, 'error': 'Not found'}), 404
         try:
             demo_path = os.path.join(os.path.dirname(__file__), 'examples', 'chatbot', 'chatbot-demo.html')
             if os.path.exists(demo_path):
@@ -1033,6 +1035,8 @@ def setup_routes(app):
     @app.route('/demo/simple')
     def simple_chatbot_demo():
         """Serve simple chatbot demo page"""
+        if os.getenv('FLASK_ENV') != 'development':
+            return jsonify({'success': False, 'error': 'Not found'}), 404
         try:
             demo_path = os.path.join(os.path.dirname(__file__), 'examples', 'chatbot', 'simple-chatbot.html')
             if os.path.exists(demo_path):
@@ -1046,6 +1050,8 @@ def setup_routes(app):
     @app.route('/demo/widget')
     def chatbot_widget_demo():
         """Serve chatbot widget demo (floating button + popup)"""
+        if os.getenv('FLASK_ENV') != 'development':
+            return jsonify({'success': False, 'error': 'Not found'}), 404
         try:
             demo_path = os.path.join(os.path.dirname(__file__), 'examples', 'chatbot', 'chatbot-widget.html')
             if os.path.exists(demo_path):

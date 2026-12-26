@@ -91,6 +91,17 @@ class TestTestRoutes(unittest.TestCase):
         self.assertTrue(data.get('success'))
         self.assertFalse(data.get('data', {}).get('stats', {}).get('api_key_configured'))
 
+    @patch("routes.ai_assistant_demo.MinimalAIEmailAssistant")
+    @patch("routes.ai_assistant_demo.enhanced_rate_limiter")
+    def test_ai_assistant_rate_limited_per_ip(self, mock_limiter, mock_ai):
+        mock_limiter.check_rate_limit.return_value.allowed = False
+        mock_limiter.check_rate_limit.return_value.retry_after = 60
+        response = self.client.post('/api/test/ai-assistant', json={})
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.get_json().get('error_code'), 'RATE_LIMIT_EXCEEDED')
+        self.assertEqual(mock_limiter.check_rate_limit.call_args[0][0], 'public_ai_demo')
+        mock_ai.assert_not_called()
+
     def test_ai_assistant_options(self):
         response = self.client.open(
             '/api/test/ai-assistant',

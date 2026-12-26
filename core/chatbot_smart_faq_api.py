@@ -21,6 +21,8 @@ from core.public_chatbot_api import require_api_key
 from core.chatbot_auth import require_api_key_or_jwt
 from core.database_optimization import db_optimizer
 from core.secure_sessions import get_current_user_id
+from core.jwt_auth import jwt_required
+from core.platform_admin import require_platform_capability
 from core.chatbot_content_events import (
     get_faq_vector_key,
     record_chatbot_response_corrected,
@@ -1573,6 +1575,8 @@ def get_system_status():
         return jsonify({"success": False, "error": str(e)}), 500
 
 @chatbot_bp.route('/analytics/comprehensive', methods=['GET'])
+@jwt_required
+@require_platform_capability('platform.ops.read')
 def get_comprehensive_analytics():
     """Get comprehensive chatbot analytics"""
     try:

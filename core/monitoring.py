@@ -857,8 +857,13 @@ def init_monitoring(app: Flask):
     health_check_thread = threading.Thread(target=periodic_health_check, daemon=True)
     health_check_thread.start()
     
+    from core.jwt_auth import jwt_required
+    from core.platform_admin import require_platform_capability
+
     # Add performance stats endpoint
     @app.route('/performance/stats')
+    @jwt_required
+    @require_platform_capability('platform.ops.read')
     def performance_stats():
         """Get performance statistics"""
         stats = performance_monitor.get_performance_stats()

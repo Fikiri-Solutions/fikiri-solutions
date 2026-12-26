@@ -757,6 +757,11 @@ def refresh_token():
 @auth_bp.route('/reset-rate-limit', methods=['POST'])
 def reset_rate_limit():
     """Reset rate limit for development/testing purposes"""
+    from core.rate_limiter import _should_bypass_signup_limit
+
+    # Unauthenticated: anywhere else this would undo the login brute-force limit.
+    if not _should_bypass_signup_limit():
+        return create_error_response("Not found", 404, "NOT_FOUND")
     try:
         from core.rate_limiter import enhanced_rate_limiter
         
@@ -1166,6 +1171,12 @@ def api_logout():
                 secure_session_manager.delete_session(session_id)
             except Exception as e:
                 logger.warning(f"Session deletion warning: {e}")
+
+        body = request.get_json(silent=True) or {}
+        refresh = body.get('refresh_token') if isinstance(body, dict) else None
+        refresh = refresh or request.cookies.get('fikiri_refresh_token')
+        if isinstance(refresh, str) and refresh.strip():
+            get_jwt_manager().revoke_refresh_token(refresh.strip())
 
         try:
             from core.admin_security import invalidate_admin_step_up_for_user

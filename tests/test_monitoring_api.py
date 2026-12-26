@@ -40,8 +40,15 @@ class TestMonitoringAPI:
         self._admin_patcher.stop()
         self._jwt_patcher.stop()
 
+    def test_routes_require_admin_while_backend_disabled(self):
+        for path in ("/api/monitoring/queues", "/api/monitoring/performance", "/api/monitoring/dashboard"):
+            assert self.client.get(path).status_code == 401, path
+        with patch("analytics.monitoring_api._is_admin_user", return_value=False):
+            assert self.client.get("/api/monitoring/performance", headers=_AUTH).status_code == 403
+        assert self.client.get("/api/monitoring/health").status_code == 503
+
     def test_get_dashboard_disabled_returns_503(self):
-        response = self.client.get("/api/monitoring/dashboard")
+        response = self.client.get("/api/monitoring/dashboard", headers=_AUTH)
         assert response.status_code == 503
         data = json.loads(response.data)
         assert data.get("code") == "MONITORING_DISABLED"

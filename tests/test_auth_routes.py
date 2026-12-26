@@ -771,6 +771,13 @@ class TestAuthRoutes(unittest.TestCase):
         data = json.loads(response.data)
         self.assertTrue(data.get('success'))
 
+    @patch('core.rate_limiter._should_bypass_signup_limit', return_value=False)
+    @patch('core.rate_limiter.enhanced_rate_limiter')
+    def test_reset_rate_limit_hidden_outside_dev_and_test(self, mock_rate, _mock_mode):
+        response = self.client.post('/api/auth/reset-rate-limit')
+        self.assertEqual(response.status_code, 404)
+        mock_rate.reset_rate_limit.assert_not_called()
+
     def test_gmail_status_missing_user(self):
         response = self.client.get('/api/auth/gmail/status')
         self.assertEqual(response.status_code, 401)
@@ -900,6 +907,13 @@ class TestAuthRoutes(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = json.loads(response.data)
         self.assertTrue(data.get('success'))
+
+    @patch('routes.auth.get_jwt_manager')
+    @patch('routes.auth.secure_session_manager')
+    def test_logout_revokes_presented_refresh_token(self, mock_sessions, mock_get_jwt):
+        response = self.client.post('/api/auth/logout', json={'refresh_token': 'rt-abc'})
+        self.assertEqual(response.status_code, 200)
+        mock_get_jwt.return_value.revoke_refresh_token.assert_called_once_with('rt-abc')
 
     @patch('core.jwt_auth.get_jwt_manager')
     @patch('routes.auth.user_auth_manager')

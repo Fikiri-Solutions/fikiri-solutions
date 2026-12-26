@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 
 from core.api_validation import handle_api_errors
+from core.rate_limiter import enhanced_rate_limiter
 from email_automation.ai_assistant import MinimalAIEmailAssistant
 
 logger = logging.getLogger(__name__)
@@ -56,6 +57,21 @@ def ai_assistant_demo():
     """Demo AI assistant (intent + reply + contact extraction)."""
     if request.method == "OPTIONS":
         return jsonify({"success": True}), 200
+
+    ip = request.remote_addr or ""
+    rl = enhanced_rate_limiter.check_rate_limit("public_ai_demo", ip, ip)
+    if not rl.allowed:
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Too many demo requests. Please try again later.",
+                    "error_code": "RATE_LIMIT_EXCEEDED",
+                    "retry_after": rl.retry_after,
+                }
+            ),
+            429,
+        )
 
     data = request.get_json() or {}
 

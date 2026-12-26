@@ -679,7 +679,8 @@ class ApiClient {
   }
 
   async logout(): Promise<void> {
-    await this.client.post('/auth/logout')
+    const refreshToken = localStorage.getItem('fikiri-refresh-token')
+    await this.client.post('/auth/logout', refreshToken ? { refresh_token: refreshToken } : undefined)
   }
 
   async changePassword(currentPassword: string, newPassword: string): Promise<{ message?: string; error?: string }> {

@@ -119,13 +119,35 @@ def test_legal_compliance_unknown_document():
 
 
 @pytest.fixture
-def business_client():
+def business_client(monkeypatch):
+    """Platform-admin client: auth decorators are covered by the anonymous test below."""
+    from flask import Flask
+    import services.business_operations as bo
+
+    monkeypatch.setattr(bo, "jwt_required", lambda f: f)
+    monkeypatch.setattr(bo, "require_platform_capability", lambda capability: (lambda f: f))
+    app = Flask(__name__)
+    app.register_blueprint(bo.create_business_blueprint())
+    return app.test_client()
+
+
+def test_business_analytics_routes_reject_anonymous():
     from flask import Flask
     from services.business_operations import create_business_blueprint
 
     app = Flask(__name__)
     app.register_blueprint(create_business_blueprint())
-    return app.test_client()
+    client = app.test_client()
+    for method, path in [
+        ("get", "/business/analytics/summary"),
+        ("post", "/business/analytics/track"),
+        ("get", "/business/kpi/dashboard"),
+        ("post", "/business/kpi/update"),
+        ("post", "/business/reports/generate"),
+    ]:
+        response = getattr(client, method)(path, json={"event_type": "x", "kpi_name": "x", "value": 1})
+        assert response.status_code == 401, path
+    assert client.get("/business/privacy-policy").status_code == 200
 
 
 def test_business_routes_legal_pages(business_client):

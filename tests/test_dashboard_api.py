@@ -109,6 +109,12 @@ class TestDashboardAPI(unittest.TestCase):
         self.assertTrue(data.get("success"))
         self.assertIn("services", data.get("data", {}))
 
+    def test_dashboard_sample_routes_hidden_outside_development(self):
+        with patch.dict(os.environ, {"FLASK_ENV": "production"}):
+            self.assertEqual(self.client.get("/api/dashboard/kpi").status_code, 404)
+            self.assertEqual(self.client.get("/api/dashboard/test").status_code, 404)
+
+    @patch.dict(os.environ, {"FLASK_ENV": "development"})
     def test_dashboard_kpi_success(self):
         response = self.client.get("/api/dashboard/kpi")
         self.assertEqual(response.status_code, 200)

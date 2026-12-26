@@ -103,6 +103,14 @@ class EnhancedRateLimiter:
                 '',
                 'Public consultation intake form per IP per hour',
             ),
+            'public_ai_demo': RateLimit(
+                'public_ai_demo',
+                RateLimitType.IP,
+                10,
+                3600,
+                '',
+                'Public AI assistant demo per IP per hour',
+            ),
             'product_analytics_ingest': RateLimit(
                 'product_analytics_ingest',
                 RateLimitType.USER,

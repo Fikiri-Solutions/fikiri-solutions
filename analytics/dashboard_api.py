@@ -5,6 +5,7 @@ Provides /api/dashboard/metrics endpoint for frontend dashboard data
 
 import json
 import logging
+import os
 import threading
 import time
 from typing import Dict, Any, List, Optional, Tuple
@@ -576,12 +577,17 @@ def get_dashboard_services():
 @dashboard_bp.route('/test', methods=['GET'])
 def test_dashboard():
     """Simple test endpoint"""
+    if os.getenv('FLASK_ENV') != 'development':
+        return create_error_response("Not found", 404, "NOT_FOUND")
     return jsonify({'success': True, 'message': 'Dashboard blueprint is working'})
 
 @dashboard_bp.route('/kpi', methods=['GET'])
 @handle_api_errors
 def get_dashboard_kpi():
     """Get business KPI data for dashboard"""
+    # Hardcoded sample figures; never serve them outside local development.
+    if os.getenv('FLASK_ENV') != 'development':
+        return create_error_response("Not found", 404, "NOT_FOUND")
     try:
         # Return sample KPI data
         kpi_data = {
