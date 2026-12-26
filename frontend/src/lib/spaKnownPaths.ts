@@ -11,6 +11,7 @@ const EXACT = new Set([
   '/landing-classic',
   '/pricing',
   '/faq',
+  '/referrals',
   '/services-landing',
   '/ai-landing',
   '/industries',

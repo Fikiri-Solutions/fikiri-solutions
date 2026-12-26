@@ -43,6 +43,7 @@ const IndustriesPage = lazy(() => import('./pages/IndustriesPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const PricingPage = lazy(() => import('./pages/PricingPage'))
 const FaqPage = lazy(() => import('./pages/FaqPage'))
+const ReferralsPage = lazy(() => import('./pages/ReferralsPage'))
 const InstallPage = lazy(() => import('./pages/Install'))
 const SmsOptIn = lazy(() => import('./pages/SmsOptIn'))
 const About = named(() => import('./pages/About'), 'About')
@@ -183,6 +184,7 @@ function App() {
                           <Route path="/landing-classic" element={<LandingPage />} />
                           <Route path="/pricing" element={<PricingPage />} />
                           <Route path="/faq" element={<FaqPage />} />
+                          <Route path="/referrals" element={<ReferralsPage />} />
                           <Route path="/services-landing" element={<ServicesLanding />} />
                           <Route path="/ai-landing" element={<AIAssistantLanding />} />
                           <Route path="/industries" element={<IndustriesPage />} />

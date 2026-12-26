@@ -18,6 +18,11 @@ export const PRICING_FAQ_ITEMS = [
       'We review what you shared and discuss the right next step, whether that is a focused improvement, a custom build, or an existing solution. A project does not start until scope and agreement are in place.',
   },
   {
+    question: 'Do you reward client referrals?',
+    answer:
+      'Yes. Current clients who introduce a new business can choose an 8% cash reward or 10% savings on upcoming Fikiri maintenance, based on the referred client’s initial project fee. The reward is earned once that project is paid in full. See the Referrals page for details.',
+  },
+  {
     question: 'Which plan is right for me?',
     answer:
       'Platform plans cover Fikiri application access and monthly usage limits. Starter and Growth are $49 and $99. Business is the higher-limit software plan. Enterprise is Contact Sales, with published default caps and any increase set in writing. Implementation, training, and ongoing care are separate from the subscription.',

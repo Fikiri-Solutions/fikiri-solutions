@@ -79,6 +79,14 @@ export const PUBLIC_PAGE_SEO: readonly PublicPageSeo[] = [
     priority: 0.7,
   },
   {
+    path: '/referrals',
+    title: 'Client Referrals | Fikiri Solutions',
+    description:
+      'Introduce a business to Fikiri. Choose an 8% cash reward or 10% maintenance savings once their initial project is paid in full.',
+    changefreq: 'monthly',
+    priority: 0.6,
+  },
+  {
     path: '/privacy',
     title: 'Privacy Policy - Fikiri Solutions',
     description:

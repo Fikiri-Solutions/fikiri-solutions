@@ -105,6 +105,7 @@ function Sitemap() {
         <SitemapLinks>
           <SitemapLink to="/about">About</SitemapLink>
           <SitemapHref href="/work/">Work</SitemapHref>
+          <SitemapLink to="/referrals">Referrals</SitemapLink>
           <SitemapLink to="/contact">Contact us</SitemapLink>
         </SitemapLinks>
       </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { RadiantLayout, Container } from '../components/radiant'
 import { Button } from '../components/radiant/Button'
 import { apiClient } from '../services/apiClient'
@@ -9,13 +9,19 @@ import { PageMeta } from '../components/PageMeta'
 
 const LIMITS = { name: 200, email: 254, phone: 50, company: 200, subject: 200, message: 3000 }
 
+const REFERRAL_SUBJECT = 'Referral introduction'
+const REFERRAL_MESSAGE =
+  'Business referred:\nPrimary contact:\nTheir email or phone:\nWhat they need:\nDate introduced:'
+
 export const Contact: React.FC = () => {
+  const [searchParams] = useSearchParams()
+  const isReferral = searchParams.get('topic') === 'referral'
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [company, setCompany] = useState('')
-  const [subject, setSubject] = useState('')
-  const [message, setMessage] = useState('')
+  const [subject, setSubject] = useState(isReferral ? REFERRAL_SUBJECT : '')
+  const [message, setMessage] = useState(isReferral ? REFERRAL_MESSAGE : '')
   const [leaveBlank, setLeaveBlank] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -31,14 +37,16 @@ export const Contact: React.FC = () => {
     }
     setLoading(true)
     try {
-      const sourceContext = '\n\n---\nContact Source: Public website contact form\nUser Stage: Prospect (not signed in)'
+      const sourceContext = isReferral
+        ? '\n\n---\nContact Source: Public website referral page\nUser Stage: Referring client'
+        : '\n\n---\nContact Source: Public website contact form\nUser Stage: Prospect (not signed in)'
       const res = await apiClient.submitContact({
         name: name.trim().slice(0, LIMITS.name),
         email: email.trim().slice(0, LIMITS.email),
         phone: phone.trim() ? phone.trim().slice(0, LIMITS.phone) : undefined,
         company: company.trim() ? company.trim().slice(0, LIMITS.company) : undefined,
         subject: subject.trim()
-          ? `[Prospect] ${subject.trim()}`.slice(0, LIMITS.subject)
+          ? `${isReferral ? '[Referral]' : '[Prospect]'} ${subject.trim()}`.slice(0, LIMITS.subject)
           : '[Prospect] General inquiry',
         message: `${message.trim().slice(0, LIMITS.message)}${sourceContext}`,
         leave_blank: leaveBlank,
@@ -73,7 +81,9 @@ export const Contact: React.FC = () => {
                 Contact us
               </h1>
               <p className="font-serif text-lg text-white/70 mb-2">
-                Questions, feedback, or a demo? We’ll get back to you soon.
+                {isReferral
+                  ? 'Introducing a business? Add your details and theirs below, and we’ll take it from there.'
+                  : 'Questions, feedback, or a demo? We’ll get back to you soon.'}
               </p>
               <p className="font-serif text-sm text-white/55 mb-3">
                 Ready for a consult? The{' '}
