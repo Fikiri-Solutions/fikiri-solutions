@@ -336,25 +336,27 @@ class EnhancedRateLimiter:
         """Check rate limit using database (fallback)"""
         try:
             current_time = _utcnow_naive()
-            window_start = current_time - timedelta(seconds=rate_limit.window_seconds)
-            
+
             # Count requests already made in the active window.
-            count_result = db_optimizer.execute_query("""
+            in_window = db_optimizer.sql_column_newer_than_n_seconds_ago(
+                "request_time", rate_limit.window_seconds
+            )
+            count_result = db_optimizer.execute_query(f"""
                 SELECT COUNT(*) as count
                 FROM rate_limit_requests
-                WHERE rate_limit_key = ? AND request_time > ?
-            """, (key, window_start.isoformat()))
+                WHERE rate_limit_key = ? AND {in_window}
+            """, (key,))
             
             current_count = count_result[0]['count'] if count_result else 0
 
             if current_count >= rate_limit.max_requests:
-                oldest_result = db_optimizer.execute_query("""
+                oldest_result = db_optimizer.execute_query(f"""
                     SELECT request_time
                     FROM rate_limit_requests
-                    WHERE rate_limit_key = ? AND request_time > ?
+                    WHERE rate_limit_key = ? AND {in_window}
                     ORDER BY request_time ASC
                     LIMIT 1
-                """, (key, window_start.isoformat()))
+                """, (key,))
                 if oldest_result and oldest_result[0].get('request_time'):
                     try:
                         oldest = datetime.fromisoformat(str(oldest_result[0]['request_time']).replace("Z", "+00:00"))
@@ -472,13 +474,14 @@ class EnhancedRateLimiter:
             else:
                 # Database fallback
                 current_time = _utcnow_naive()
-                window_start = current_time - timedelta(seconds=rate_limit.window_seconds)
-                
-                count_result = db_optimizer.execute_query("""
+                in_window = db_optimizer.sql_column_newer_than_n_seconds_ago(
+                    "request_time", rate_limit.window_seconds
+                )
+                count_result = db_optimizer.execute_query(f"""
                     SELECT COUNT(*) as count
                     FROM rate_limit_requests
-                    WHERE rate_limit_key = ? AND request_time > ?
-                """, (key, window_start.isoformat()))
+                    WHERE rate_limit_key = ? AND {in_window}
+                """, (key,))
                 
                 current_count = count_result[0]['count'] if count_result else 0
                 

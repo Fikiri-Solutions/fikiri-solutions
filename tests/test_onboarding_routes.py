@@ -44,6 +44,22 @@ class TestOnboardingRoutes(unittest.TestCase):
         self.assertEqual(data.get('data', {}).get('user_id'), 1)
 
     @patch('core.jwt_auth.get_jwt_manager')
+    @patch('core.app_onboarding.db_optimizer')
+    def test_save_onboarding_requires_connected_mailbox_in_production(self, mock_db, mock_jwt_mgr):
+        mock_jwt_mgr.return_value.verify_access_token.return_value = {'user_id': 1}
+        payload = {'name': 'Test User', 'company': 'Test Co'}
+        with patch.dict(os.environ, {'FLASK_ENV': 'production', 'FIKIRI_TEST_MODE': '0'}):
+            mock_db.execute_query.return_value = []
+            blocked = self.client.post('/api/onboarding', headers=self.auth_header, json=payload)
+            mock_db.execute_query.return_value = [{'user_id': 1}]
+            allowed = self.client.post('/api/onboarding', headers=self.auth_header, json=payload)
+
+        self.assertEqual(blocked.status_code, 409)
+        self.assertEqual(json.loads(blocked.data).get('code') or json.loads(blocked.data).get('error_code'),
+                         'EMAIL_NOT_CONNECTED')
+        self.assertEqual(allowed.status_code, 200)
+
+    @patch('core.jwt_auth.get_jwt_manager')
     def test_save_onboarding_missing_name(self, mock_jwt_mgr):
         mock_jwt_mgr.return_value.verify_access_token.return_value = {'user_id': 1}
 

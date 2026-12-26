@@ -186,13 +186,23 @@ class TestMonitoringRoutes(unittest.TestCase):
         data = json.loads(response.data)
         self.assertEqual(data.get('data', {}).get('limits', {}).get('limit'), 10)
 
+    @patch("routes.monitoring._is_admin_user", return_value=True)
+    @patch("routes.monitoring.get_current_user_id", return_value=1)
     @patch("core.performance_monitor.performance_monitor")
-    def test_system_metrics(self, mock_perf):
-        mock_perf.get_system_metrics.return_value = {"cpu": 1}
+    def test_system_metrics(self, mock_perf, mock_user_id, mock_admin):
+        mock_perf.get_system_health.return_value = {"cpu": 1}
         response = self.client.get('/api/system/metrics')
         self.assertEqual(response.status_code, 200)
         data = json.loads(response.data)
         self.assertEqual(data.get('data', {}).get('cpu'), 1)
+
+    @patch("routes.monitoring._is_admin_user", return_value=False)
+    @patch("routes.monitoring.get_current_user_id")
+    def test_system_metrics_requires_admin(self, mock_user_id, mock_admin):
+        mock_user_id.return_value = None
+        self.assertEqual(self.client.get('/api/system/metrics').status_code, 401)
+        mock_user_id.return_value = 2
+        self.assertEqual(self.client.get('/api/system/metrics').status_code, 403)
 
     @patch("routes.monitoring.get_current_user_id", return_value=None)
     def test_circuit_breakers_requires_auth(self, mock_user_id):

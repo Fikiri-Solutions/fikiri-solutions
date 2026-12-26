@@ -2,6 +2,7 @@
 Onboarding endpoint for saving user onboarding information
 """
 import logging
+import os
 from flask import Blueprint, request, jsonify
 from core.secure_sessions import get_current_user_id
 from core.jwt_auth import jwt_required, get_current_user
@@ -13,6 +14,21 @@ logger = logging.getLogger(__name__)
 
 # Create blueprint
 bp = Blueprint("onboarding", __name__)
+
+
+def _has_connected_mailbox(user_id) -> bool:
+    """Same tables the Gmail and Outlook status endpoints read."""
+    for table in ("gmail_tokens", "outlook_tokens"):
+        try:
+            rows = db_optimizer.execute_query(
+                f"SELECT user_id FROM {table} WHERE user_id = ? AND is_active = TRUE LIMIT 1", (user_id,)
+            )
+            if rows:
+                return True
+        except Exception as e:
+            logger.warning("Mailbox check failed on %s: %s", table, e)
+    return False
+
 
 @bp.route("/api/onboarding", methods=["POST"])
 @handle_api_errors
@@ -41,6 +57,13 @@ def save_onboarding():
             return create_error_response("Name is required", 400, 'MISSING_NAME')
         if not company:
             return create_error_response("Company name is required", 400, 'MISSING_COMPANY')
+
+        # The email step cannot be skipped. Local dev and E2E stub the mailbox in the browser.
+        if os.getenv("FLASK_ENV") != "development" and os.getenv("FIKIRI_TEST_MODE") != "1":
+            if not _has_connected_mailbox(user_id):
+                return create_error_response(
+                    "Connect Gmail or Outlook before finishing onboarding", 409, 'EMAIL_NOT_CONNECTED'
+                )
 
         # Use global database optimizer
 

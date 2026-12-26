@@ -184,7 +184,7 @@ def gmail_start():
             user_id = None
 
         if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
-            return jsonify({"error": "OAuth not configured"}), 500
+            return jsonify({"success": False, "error": "OAuth not configured", "code": "OAUTH_NOT_CONFIGURED"}), 503
 
         # Generate secure state parameter for CSRF protection
         state = secrets.token_urlsafe(24)
@@ -676,7 +676,7 @@ def outlook_start():
             user_id = None
 
         if not MICROSOFT_CLIENT_ID or not MICROSOFT_CLIENT_SECRET:
-            return jsonify({"error": "Outlook OAuth not configured"}), 500
+            return jsonify({"success": False, "error": "Outlook OAuth not configured", "code": "OAUTH_NOT_CONFIGURED"}), 503
 
         # Generate secure state parameter for CSRF protection
         state = secrets.token_urlsafe(24)

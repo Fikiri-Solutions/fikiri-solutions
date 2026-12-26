@@ -42,8 +42,15 @@ class TestAppOAuth(unittest.TestCase):
         with patch("core.app_oauth.GOOGLE_CLIENT_ID", None), patch("core.app_oauth.GOOGLE_CLIENT_SECRET", None):
             client = app.test_client()
             resp = client.get("/api/oauth/gmail/start")
-        self.assertEqual(resp.status_code, 500)
+        self.assertEqual(resp.status_code, 503)
         self.assertIn("OAuth not configured", resp.get_json().get("error", ""))
+
+    def test_outlook_start_missing_config(self):
+        app = _create_app()
+        with patch("core.app_oauth.MICROSOFT_CLIENT_ID", None), patch("core.app_oauth.MICROSOFT_CLIENT_SECRET", None):
+            resp = app.test_client().get("/api/oauth/outlook/start")
+        self.assertEqual(resp.status_code, 503)
+        self.assertEqual(resp.get_json().get("code"), "OAUTH_NOT_CONFIGURED")
 
     def test_gmail_start_returns_url_and_persists_state(self):
         app = _create_app()

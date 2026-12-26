@@ -270,12 +270,6 @@ export const Onboarding: React.FC = () => {
     }
 
     setLoading(true);
-    
-    try {
-      await apiClient.updateOnboardingStep(4);
-    } catch (error) {
-      console.warn('Failed to update onboarding step, continuing anyway', error);
-    }
 
     try {
       await apiClient.saveOnboarding(formData);

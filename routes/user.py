@@ -358,8 +358,22 @@ def update_onboarding_step():
         if not isinstance(step, int) or step < 1 or step > 4:
             return create_error_response("Invalid step number", 400, 'INVALID_STEP')
 
-        # Update onboarding step
         active = db_optimizer.sql_cast_int_eq_one("is_active")
+        # Forward one step at a time, backward allowed. Local dev and E2E setup jump straight to 4.
+        if os.getenv('FLASK_ENV') != 'development' and os.getenv('FIKIRI_TEST_MODE') != '1':
+            rows = db_optimizer.execute_query(
+                f"SELECT onboarding_step FROM users WHERE id = ? AND {active}", (user_id,)
+            )
+            if not rows:
+                return create_error_response("User not found", 404, 'USER_NOT_FOUND')
+            row = dict(rows[0]) if hasattr(rows[0], 'keys') else {'onboarding_step': rows[0][0]}
+            current_step = int(row.get('onboarding_step') or 1)
+            if step > current_step + 1:
+                return create_error_response(
+                    "Onboarding steps cannot be skipped", 409, 'STEP_SKIP_NOT_ALLOWED'
+                )
+
+        # Update onboarding step
         query = f"""
             UPDATE users
             SET onboarding_step = ?, onboarding_completed = ?

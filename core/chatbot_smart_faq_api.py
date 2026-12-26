@@ -1263,6 +1263,7 @@ def get_knowledge_retrieval_health():
 # Context-Aware Conversation Endpoints
 
 @chatbot_bp.route('/conversation/start', methods=['POST'])
+@require_api_key_or_jwt
 def start_conversation():
     """Start a new conversation with context"""
     try:
@@ -1295,6 +1296,7 @@ def start_conversation():
         return jsonify({"success": False, "error": str(e)}), 500
 
 @chatbot_bp.route('/conversation/<conversation_id>/message', methods=['POST'])
+@require_api_key_or_jwt
 def add_conversation_message(conversation_id):
     """Add message to existing conversation"""
     try:
@@ -1328,6 +1330,7 @@ def add_conversation_message(conversation_id):
         return jsonify({"success": False, "error": str(e)}), 500
 
 @chatbot_bp.route('/conversation/<conversation_id>/respond', methods=['POST'])
+@require_api_key_or_jwt
 def generate_contextual_response(conversation_id):
     """Generate context-aware response"""
     try:
@@ -1356,6 +1359,7 @@ def generate_contextual_response(conversation_id):
         return jsonify({"success": False, "error": str(e)}), 500
 
 @chatbot_bp.route('/conversation/<conversation_id>', methods=['GET'])
+@require_api_key_or_jwt
 def get_conversation(conversation_id):
     """Get conversation details"""
     try:
@@ -1391,6 +1395,7 @@ def get_conversation(conversation_id):
         return jsonify({"success": False, "error": str(e)}), 500
 
 @chatbot_bp.route('/conversation/<conversation_id>/close', methods=['POST'])
+@require_api_key_or_jwt
 def close_conversation(conversation_id):
     """Close a conversation"""
     try:

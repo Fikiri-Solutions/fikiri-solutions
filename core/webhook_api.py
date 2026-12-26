@@ -775,11 +775,14 @@ def webhook_status():
         }), 500
 
 def _validate_twilio_signature():
-    """Return True if request is from Twilio (or validation disabled)."""
+    """Return True if request is from Twilio. Without a token only local development is let through."""
     import os
     auth_token = os.environ.get("TWILIO_AUTH_TOKEN")
     if not auth_token:
-        return True
+        if os.getenv("FLASK_ENV") in ("development", "test"):
+            return True
+        logger.warning("Twilio webhook rejected: TWILIO_AUTH_TOKEN is not set")
+        return False
     try:
         from twilio.request_validator import RequestValidator
         validator = RequestValidator(auth_token)

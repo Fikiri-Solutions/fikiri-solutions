@@ -664,11 +664,12 @@ def init_health_monitoring(app: Flask):
     def detailed_health_check():
         """Detailed health check endpoint with history"""
         results = health_monitor.run_health_checks()
-        
-        # Add health history
-        results['health_history'] = health_monitor.health_history[-10:]  # Last 10 checks
-        
-        return jsonify(results)
+
+        # results is itself stored in health_history; copy it so the response is not self-referencing.
+        detailed = dict(results)
+        detailed['health_history'] = health_monitor.health_history[-10:]  # Last 10 checks
+
+        return jsonify(detailed)
     
     logger.info("Health monitoring initialized")
 

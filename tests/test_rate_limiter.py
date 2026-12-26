@@ -93,6 +93,19 @@ class TestEnhancedRateLimiter(unittest.TestCase):
         self.assertFalse(third.allowed)
         self.assertEqual(third.remaining, 0)
 
+    def test_database_fallback_counts_rows_on_real_database(self):
+        """Stored CURRENT_TIMESTAMP rows must count inside the window (SQLite text format)."""
+        import uuid
+
+        from core.rate_limiter import RateLimit, RateLimitType
+
+        rate_limit = RateLimit("test_real_db", RateLimitType.CUSTOM, 2, 3600)
+        key = f"rl:test:{uuid.uuid4().hex}"
+        results = [self.limiter._check_database_rate_limit(key, rate_limit) for _ in range(3)]
+
+        self.assertEqual([r.allowed for r in results], [True, True, False])
+        self.assertGreater(results[2].retry_after, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

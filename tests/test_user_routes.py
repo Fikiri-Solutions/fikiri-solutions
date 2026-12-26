@@ -91,6 +91,28 @@ class TestUserRoutes(unittest.TestCase):
         data = json.loads(response.data)
         self.assertTrue(data.get('data', {}).get('onboarding_completed'))
 
+    @patch("core.jwt_auth.get_jwt_manager")
+    @patch("routes.user.db_optimizer")
+    @patch("routes.user.get_current_user_id", return_value=1)
+    def test_update_onboarding_step_cannot_skip_in_production(self, mock_user_id, mock_db, mock_mgr):
+        mock_mgr.return_value.verify_access_token.return_value = {"user_id": 1}
+        mock_db.execute_query.return_value = [{"onboarding_step": 1}]
+
+        def put(step):
+            return self.client.put('/api/user/onboarding-step', headers=_auth_headers(), json={"step": step})
+
+        with patch.dict(os.environ, {"FLASK_ENV": "production", "FIKIRI_TEST_MODE": "0"}):
+            skipped = put(4)
+            forward = put(2)
+            mock_db.execute_query.return_value = [{"onboarding_step": 3}]
+            backward = put(1)
+
+        self.assertEqual(skipped.status_code, 409)
+        self.assertEqual(json.loads(skipped.data).get('code') or json.loads(skipped.data).get('error_code'),
+                         'STEP_SKIP_NOT_ALLOWED')
+        self.assertEqual(forward.status_code, 200)
+        self.assertEqual(backward.status_code, 200)
+
     @patch("routes.user.get_current_user_id", return_value=1)
     @patch("core.oauth_token_manager.oauth_token_manager")
     def test_get_gmail_connect_status_connected(self, mock_oauth, mock_user_id):

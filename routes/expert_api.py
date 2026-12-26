@@ -17,6 +17,7 @@ from core.chatbot_feedback import get_feedback_system
 from core.chatbot_smart_faq_api import chatbot_bp
 from core.api_validation import handle_api_errors, create_success_response, create_error_response
 from core.secure_sessions import get_current_user_id
+from core.platform_admin import is_platform_admin
 from core.smart_faq_system import get_smart_faq
 from core.knowledge_base_system import get_knowledge_base, DocumentType
 from core.user_feedback_router import get_user_feedback_router
@@ -415,7 +416,16 @@ def record_feedback():
 @handle_api_errors
 def get_conversation_feedback(conversation_id):
     """Get feedback for a conversation"""
+    user_id = get_current_user_id()
+    if not user_id:
+        return create_error_response("Authentication required", 401, 'AUTHENTICATION_REQUIRED')
+
     feedbacks = feedback_system.get_conversation_feedback(conversation_id)
+    # Visitor feedback is anonymous; only platform staff read the whole conversation.
+    if not is_platform_admin(user_id):
+        feedbacks = [f for f in feedbacks if str(f.get('user_id')) == str(user_id)]
+        if not feedbacks:
+            return create_error_response("Feedback not found", 404, 'NOT_FOUND')
     stats = feedback_system.get_feedback_stats(conversation_id)
     
     return create_success_response({

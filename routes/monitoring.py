@@ -639,9 +639,15 @@ def rate_limits_status():
 def system_metrics():
     """Get system performance metrics"""
     try:
+        user_id = get_current_user_id()
+        if not user_id:
+            return create_error_response("Authentication required", 401, 'AUTHENTICATION_REQUIRED')
+        if not _is_admin_user(user_id):
+            return create_error_response("Admin access required", 403, 'FORBIDDEN')
+
         from core.performance_monitor import performance_monitor
-        
-        metrics = performance_monitor.get_system_metrics()
+
+        metrics = performance_monitor.get_system_health()
         
         return create_success_response(metrics, 'System metrics retrieved')
         
