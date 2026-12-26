@@ -368,7 +368,7 @@ def recover_stale_intake_receipts(*, max_age_s: int = STALE_PROCESSING_SECONDS) 
             SET status = ?, error_code = ?, completed_at = CURRENT_TIMESTAMP
             WHERE status = ?
               AND source IN (?, ?)
-              AND datetime(received_at) <= datetime('now', ?)
+              AND datetime(received_at) <= datetime('now', ?)  -- noqa: pg-audit (SQLite branch)
         """
         params = (
             STATUS_UNKNOWN,
