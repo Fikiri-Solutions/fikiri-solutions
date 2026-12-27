@@ -124,6 +124,27 @@ def _require_intake_tenant(principal: IngressPrincipal | None):
     return None
 
 
+def _intake_rate_limited(principal: IngressPrincipal):
+    from core.rate_limiter import enhanced_rate_limiter
+
+    rl = enhanced_rate_limiter.check_rate_limit(
+        "automation_intake", f"key:{principal.api_key_id}", request.remote_addr
+    )
+    if rl.allowed:
+        return None
+    return (
+        jsonify(
+            {
+                "success": False,
+                "error": "Too many intake requests for this API key",
+                "error_code": "RATE_LIMIT_EXCEEDED",
+                "retry_after": rl.retry_after,
+            }
+        ),
+        429,
+    )
+
+
 @internal_automation_bp.route("/events", methods=["POST"])
 def post_automation_event():
     raw_len = request.content_length
@@ -258,7 +279,7 @@ def post_interactive_intake_job():
     if err is not None:
         return err
 
-    tenant_error = _require_intake_tenant(principal)
+    tenant_error = _require_intake_tenant(principal) or _intake_rate_limited(principal)
     if tenant_error is not None:
         return tenant_error
 
@@ -289,7 +310,7 @@ def post_lead_intake_job():
     if err is not None:
         return err
 
-    tenant_error = _require_intake_tenant(principal)
+    tenant_error = _require_intake_tenant(principal) or _intake_rate_limited(principal)
     if tenant_error is not None:
         return tenant_error
 

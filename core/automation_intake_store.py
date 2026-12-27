@@ -348,6 +348,8 @@ def upsert_lead_contact(client_id: str, lead: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("email required")
     client_id = client_id.strip()
     email = email_raw.strip().lower()
+    # Two leads for one email at once would each merge into the old payload and drop the other's fields.
+    lock = " FOR UPDATE" if db_optimizer.db_type == "postgresql" else ""
 
     with db_optimizer.transaction() as (conn, cursor):
         if db_optimizer.db_type != "postgresql":
@@ -356,7 +358,7 @@ def upsert_lead_contact(client_id: str, lead: Dict[str, Any]) -> Dict[str, Any]:
         try:
             row = wrapped.execute(
                 """SELECT id, payload FROM automation_lead_contacts
-                   WHERE client_id=? AND email=?""",
+                   WHERE client_id=? AND email=?""" + lock,
                 (client_id, email),
             ).fetchone()
             incoming = {
@@ -403,10 +405,12 @@ def upsert_lead_contact(client_id: str, lead: Dict[str, Any]) -> Dict[str, Any]:
             raise
 
     with db_optimizer.transaction() as (conn, cursor):
+        if db_optimizer.db_type != "postgresql":
+            conn.execute("BEGIN IMMEDIATE")
         wrapped = _RowCursor(cursor)
         row = wrapped.execute(
             """SELECT id, payload FROM automation_lead_contacts
-               WHERE client_id=? AND email=?""",
+               WHERE client_id=? AND email=?""" + lock,
             (client_id, email),
         ).fetchone()
         if not row:

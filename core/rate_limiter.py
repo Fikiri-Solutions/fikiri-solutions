@@ -111,6 +111,14 @@ class EnhancedRateLimiter:
                 '',
                 'Public AI assistant demo per IP per hour',
             ),
+            'automation_intake': RateLimit(
+                'automation_intake',
+                RateLimitType.CUSTOM,
+                300,
+                3600,
+                '',
+                'Automation intake requests per API key per hour',
+            ),
             'product_analytics_ingest': RateLimit(
                 'product_analytics_ingest',
                 RateLimitType.USER,

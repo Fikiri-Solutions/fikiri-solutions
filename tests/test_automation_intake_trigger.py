@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 from unittest.mock import patch
 
@@ -548,13 +549,13 @@ def test_interactive_intake_alerts_only_when_complete(client, monkeypatch):
     with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
         "core.lead_form_notifications.send_lead_slack_notification", return_value=True
     ) as slack, patch("core.contact_api._send_contact_email", return_value=True) as email:
-        assert _post(client, "interactive-intake", _interactive_body(trigger_id="trig_alert_1")).status_code == 202
+        first = _post(client, "interactive-intake", _interactive_body(trigger_id="trig_alert_1"))
+        assert first.status_code == 202
         assert slack.call_count == 0 and email.call_count == 0
 
-        pending = db_optimizer.execute_query(
-            "SELECT pending_request_id FROM automation_intakes WHERE contact_key=?",
-            ("web:fikiri-1",),
-        )[0]["pending_request_id"]
+        intake = first.get_json()["intake"]
+        assert intake["status"] == "needs_info" and intake["missing"] == ["email"]
+        pending = intake["pending_request_id"]
         done = _interactive_body(trigger_id="trig_alert_2")
         done["event"] = dict(
             done["event"],
@@ -674,3 +675,148 @@ def test_alert_builder_error_does_not_fail_the_intake(client, monkeypatch):
         )
     assert resp.status_code == 202
     assert resp.get_json()["status"] == "completed"
+
+
+def _receipt_status(trigger_id):
+    return db_optimizer.execute_query(
+        "SELECT status FROM automation_event_receipts WHERE event_id=?", (trigger_id,)
+    )[0]["status"]
+
+
+def test_follow_up_without_pending_id_is_rejected_before_windmill(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    again = _interactive_body(trigger_id="trig_rej_2")
+    again["event"] = dict(again["event"], event_id="evt-rej-2", fields={"email": "a@example.com"})
+    unknown = _interactive_body(trigger_id="trig_rej_3")
+    unknown["event"] = dict(unknown["event"], event_id="evt-rej-3", pending_request_id="req-nope")
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK) as run:
+        assert _post(client, "interactive-intake", _interactive_body(trigger_id="trig_rej_1")).status_code == 202
+        rejected = _post(client, "interactive-intake", again)
+        stale_id = _post(client, "interactive-intake", unknown)
+
+    assert run.call_count == 1
+    assert rejected.status_code == 409
+    body = rejected.get_json()
+    assert body["error_code"] == "INTAKE_REJECTED"
+    assert body["intake"] == {"accepted": False, "reason": "missing_pending_request_id"}
+    assert stale_id.get_json()["intake"]["reason"] == "unknown_pending_request_id"
+    assert _receipt_status("trig_rej_2") == "failed"
+
+
+def test_rejected_event_can_be_corrected_and_retried(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    wrong = _interactive_body(trigger_id="trig_fix_2")
+    wrong["event"] = dict(wrong["event"], event_id="evt-fix-2", fields={"email": "jo@example.com"})
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK) as run, patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ) as slack, patch("core.contact_api._send_contact_email", return_value=True):
+        first = _post(client, "interactive-intake", _interactive_body(trigger_id="trig_fix_1"))
+        pending = first.get_json()["intake"]["pending_request_id"]
+        assert _post(client, "interactive-intake", wrong).status_code == 409
+        assert _post(client, "interactive-intake", wrong).status_code == 409
+
+        fixed = _interactive_body(trigger_id="trig_fix_3")
+        fixed["event"] = dict(wrong["event"], pending_request_id=pending)
+        done = _post(client, "interactive-intake", fixed)
+
+    assert done.status_code == 202
+    assert done.get_json()["intake"]["complete"] is True
+    assert run.call_count == 2
+    assert slack.call_count == 1
+
+    from core.automation_intake_trigger import CORRELATION_REJECTIONS
+    from fikiri_automation import intake_recovery
+
+    assert CORRELATION_REJECTIONS == intake_recovery.CORRELATION_REJECTIONS
+
+
+def test_expired_open_intake_does_not_block_the_contact(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    again = _interactive_body(trigger_id="trig_exp_2")
+    again["event"] = dict(again["event"], event_id="evt-exp-2")
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK):
+        old = _post(client, "interactive-intake", _interactive_body(trigger_id="trig_exp_1"))
+        old_id = old.get_json()["intake"]["intake_id"]
+        db_optimizer.execute_query(
+            "UPDATE automation_intakes SET expires_at=1 WHERE id=?", (old_id,), fetch=False
+        )
+        fresh = _post(client, "interactive-intake", again)
+
+    assert fresh.status_code == 202
+    assert fresh.get_json()["intake"]["intake_id"] != old_id
+    status = db_optimizer.execute_query(
+        "SELECT status FROM automation_intakes WHERE id=?", (old_id,)
+    )[0]["status"]
+    assert status == "escalated"
+
+
+def test_simultaneous_first_message_conflict_is_409_without_pii_in_log(client, monkeypatch, caplog):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    clash = RuntimeError(
+        'duplicate key value violates unique constraint "idx_automation_intakes_open_contact" '
+        "DETAIL: Key (client_id, channel, contact_key)=(fikiri, sms, +15550100) already exists."
+    )
+    with patch("core.automation_intake_trigger._sdk_handle_event", side_effect=clash), patch(
+        "core.automation_intake_trigger.run_flow"
+    ) as run:
+        resp = _post(client, "interactive-intake", _interactive_body(trigger_id="trig_clash"))
+    assert resp.status_code == 409
+    assert resp.get_json()["error_code"] == "INTAKE_CONFLICT"
+    run.assert_not_called()
+    assert "+15550100" not in caplog.text
+
+
+def test_retry_is_not_marked_interrupted_by_its_old_receive_time(client, monkeypatch):
+    from core.automation_intake_trigger import recover_stale_intake_receipts
+
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    body = {"trigger_id": "trig_lead_slow_retry", "lead": {"email": "ana@example.com"}}
+    reject = WindmillClientError("rejected", status_code=400, error_code="WINDMILL_HTTP_ERROR")
+
+    def other_request_sweeps(*_args, **_kwargs):
+        recover_stale_intake_receipts()
+        return _RUN_OK
+
+    with patch("core.automation_intake_trigger.run_flow", side_effect=reject) as run:
+        assert _post(client, "lead-intake", body).status_code == 502
+        db_optimizer.execute_query(
+            "UPDATE automation_event_receipts SET received_at='2000-01-01 00:00:00' WHERE event_id=?",
+            ("trig_lead_slow_retry",),
+            fetch=False,
+        )
+        run.side_effect = other_request_sweeps
+        assert _post(client, "lead-intake", body).status_code == 202
+    assert _receipt_status("trig_lead_slow_retry") == "completed"
+
+
+def test_intake_rate_limit_is_per_api_key(client, monkeypatch):
+    from core.rate_limiter import RateLimitResult
+
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    with patch(
+        "core.rate_limiter.enhanced_rate_limiter.check_rate_limit",
+        return_value=RateLimitResult(allowed=False, remaining=0, reset_time=0, retry_after=60),
+    ) as limit, patch("core.automation_intake_trigger.run_flow") as run:
+        resp = _post(client, "lead-intake", {"trigger_id": "trig_rl", "lead": {"email": "x@example.com"}})
+    assert resp.status_code == 429
+    assert limit.call_args.args[:2] == ("automation_intake", "key:42")
+    run.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [ConnectionResetError("reset"), http.client.IncompleteRead(b"")],
+)
+def test_windmill_connection_errors_are_unknown_outcomes(error):
+    from core.windmill_dev_client import _post_json
+
+    with patch("urllib.request.urlopen", side_effect=error):
+        with pytest.raises(WindmillClientError) as caught:
+            _post_json("http://127.0.0.1:1/x", token="t", body={}, timeout_s=1)
+    assert caught.value.error_code == "WINDMILL_UNREACHABLE"

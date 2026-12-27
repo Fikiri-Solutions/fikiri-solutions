@@ -479,6 +479,16 @@ def create_user_api_key():
         name = (data.get('name') or 'Install Page Key').strip()
         description = (data.get('description') or 'Generated for SDK install flow').strip()
         scopes = data.get('scopes') or ["chatbot:query", "webhooks:forms", "webhooks:leads", "leads:create"]
+        if not isinstance(scopes, list) or not all(isinstance(s, str) for s in scopes):
+            return create_error_response("scopes must be a list of strings", 400, 'INVALID_SCOPES')
+        # Intake keys post into Fikiri's own Slack and inbox; customers cannot self-issue them.
+        if any(s.startswith('automation:') for s in scopes):
+            from core.platform_admin import is_platform_admin
+
+            if not is_platform_admin(user_id):
+                return create_error_response(
+                    "Automation scopes are issued by Fikiri staff", 403, 'SCOPE_NOT_ALLOWED'
+                )
         allowed_origins = data.get('allowed_origins')
 
         # Normalize allowed_origins to list if provided as string

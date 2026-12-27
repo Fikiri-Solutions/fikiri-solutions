@@ -13,6 +13,17 @@ _YEAR_RE = re.compile(r"\b((?:19|20)\d{2})\b")
 _NAME_LEAD_RE = re.compile(r"^([A-Z][a-z]+)\b")
 _WS_RE = re.compile(r"\s+")
 _ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+CORRELATION_REJECTIONS = frozenset(
+    {
+        "invalid_pending_request_id",
+        "unknown_pending_request_id",
+        "client_mismatch",
+        "correlation_mismatch",
+        "intake_mismatch",
+        "unknown_intake_id",
+        "missing_pending_request_id",
+    }
+)
 
 PROFILE_DIR = Path(__file__).resolve().parents[2] / "examples" / "intake_profiles"
 BUSINESS_DIR = PROFILE_DIR / "businesses"
@@ -163,9 +174,11 @@ def handle_event(store, event, now=None, profiles=None):
         if prior:
             return _duplicate_result(store, c, prior, profile)
         result = _handle_locked(store, c, event, profile, client_id, channel, contact_key, now)
-        store.save_event(
-            event_id, result.get("intake_id") or "none", result, now, c, client_id
-        )
+        # A misrouted event is not processed; saving it would turn the corrected retry into a duplicate.
+        if result.get("reason") not in CORRELATION_REJECTIONS:
+            store.save_event(
+                event_id, result.get("intake_id") or "none", result, now, c, client_id
+            )
         return result
 
 
@@ -205,7 +218,7 @@ def scan_intake_requests(store, now=None, limit=100):
 
 
 def _handle_locked(store, c, event, profile, client_id, channel, contact_key, now):
-    intake, reject = _correlate(store, c, event, client_id, channel, contact_key)
+    intake, reject = _correlate(store, c, event, client_id, channel, contact_key, now)
     if reject:
         return reject
 
@@ -345,7 +358,7 @@ def _handle_locked(store, c, event, profile, client_id, channel, contact_key, no
     )
 
 
-def _correlate(store, c, event, client_id, channel, contact_key):
+def _correlate(store, c, event, client_id, channel, contact_key, now):
     pending_request_id = event.get("pending_request_id")
     intake_id = event.get("intake_id")
     intake = None
@@ -357,7 +370,7 @@ def _correlate(store, c, event, client_id, channel, contact_key):
         if intake is None:
             return None, _rejected("unknown_pending_request_id")
         if intake["client_id"] != client_id:
-            return None, _rejected("client_mismatch", intake)
+            return None, _rejected("client_mismatch")
         if intake["channel"] != channel or intake["contact_key"] != contact_key:
             return None, _rejected("correlation_mismatch", intake)
         if intake_id and intake_id != intake["id"]:
@@ -369,10 +382,24 @@ def _correlate(store, c, event, client_id, channel, contact_key):
         if intake is None:
             return None, _rejected("unknown_intake_id")
         if intake["client_id"] != client_id:
-            return None, _rejected("client_mismatch", intake)
+            return None, _rejected("client_mismatch")
         return None, _rejected("missing_pending_request_id", intake)
 
     open_intake = store.find_open(channel, contact_key, client_id, c)
+    if open_intake is not None and now >= open_intake["expires_at"]:
+        # Nothing else expires intakes on the API side; an expired one must not block the contact.
+        if store.update(
+            open_intake["id"],
+            "escalated",
+            open_intake["collected"],
+            open_intake["asked"],
+            now,
+            pending_request_id=None,
+            expected_version=open_intake["record_version"],
+            c=c,
+        ):
+            store.add_incident(open_intake["id"], "intake_expired", c)
+        return None, None
     if open_intake is not None:
         return None, _rejected("missing_pending_request_id", open_intake)
     return None, None

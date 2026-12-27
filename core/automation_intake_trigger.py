@@ -330,6 +330,7 @@ def _reclaim_failed_receipt(source: str, event_id: str, request_hash: str) -> bo
         """
         UPDATE automation_event_receipts
         SET status = ?, error_code = NULL, completed_at = NULL,
+            received_at = CURRENT_TIMESTAMP,
             attempt_count = COALESCE(attempt_count, 1) + 1
         WHERE source = ? AND event_id = ? AND request_hash = ?
           AND status = ? AND COALESCE(attempt_count, 1) < ?
@@ -382,6 +383,48 @@ def recover_stale_intake_receipts(*, max_age_s: int = STALE_PROCESSING_SECONDS) 
         )
     changed = db_optimizer.execute_query(sql, params, fetch=False)
     return int(changed or 0)
+
+
+CORRELATION_REJECTIONS = frozenset(
+    {
+        "invalid_pending_request_id",
+        "unknown_pending_request_id",
+        "client_mismatch",
+        "correlation_mismatch",
+        "intake_mismatch",
+        "unknown_intake_id",
+        "missing_pending_request_id",
+    }
+)
+
+
+def _intake_view(source: str, state: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The API's own intake record. Windmill keeps a separate store with different request IDs."""
+    if source != INTERACTIVE_SOURCE:
+        return None
+    if state.get("reason") in CORRELATION_REJECTIONS:
+        return {"accepted": False, "reason": state.get("reason")}
+    return {
+        key: state.get(key)
+        for key in (
+            "intake_id",
+            "status",
+            "complete",
+            "missing",
+            "invalid",
+            "prompt",
+            "pending_request_id",
+            "next_action",
+            "accepted",
+            "reason",
+            "duplicate_event",
+        )
+    }
+
+
+def _is_unique_violation(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return "unique" in msg or "duplicate key" in msg
 
 
 def _apply_business_state(source: str, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -545,8 +588,12 @@ def _dispatch(
             and _attempt_count(source, payload["trigger_id"]) < MAX_PROVEN_ATTEMPTS
             and _reclaim_failed_receipt(source, payload["trigger_id"], request_hash)
         ):
-            # Only a failed save stops before the owner alert.
-            already_alerted = existing.get("error_code") != "PERSIST_FAILED"
+            # These attempts stopped before the owner alert.
+            already_alerted = existing.get("error_code") not in (
+                "PERSIST_FAILED",
+                "INTAKE_CONFLICT",
+                "INTAKE_REJECTED",
+            )
             receipt = _select_receipt(source, payload["trigger_id"])
             dup = None
         else:
@@ -556,16 +603,37 @@ def _dispatch(
     try:
         state = _apply_business_state(source, payload)
     except Exception as exc:
-        logger.error("automation_intake_persist_failed: %s", exc)
-        _fail_receipt(source, payload["trigger_id"], error_code="PERSIST_FAILED")
+        # The database message can quote the visitor's contact key.
+        logger.error("automation_intake_persist_failed: %s", type(exc).__name__)
+        conflict = source == INTERACTIVE_SOURCE and _is_unique_violation(exc)
+        error_code = "INTAKE_CONFLICT" if conflict else "PERSIST_FAILED"
+        _fail_receipt(source, payload["trigger_id"], error_code=error_code)
         return IngressResult(
-            http_status=500,
+            http_status=409 if conflict else 500,
             body={
                 "success": False,
-                "error": "Failed to persist intake state",
-                "error_code": "PERSIST_FAILED",
+                "error": (
+                    "Another message for this contact was saved at the same time"
+                    if conflict
+                    else "Failed to persist intake state"
+                ),
+                "error_code": error_code,
                 "trigger_id": payload["trigger_id"],
                 "correlation_id": payload["correlation_id"],
+            },
+        )
+    intake = _intake_view(source, state)
+    if state.get("reason") in CORRELATION_REJECTIONS:
+        _fail_receipt(source, payload["trigger_id"], error_code="INTAKE_REJECTED")
+        return IngressResult(
+            http_status=409,
+            body={
+                "success": False,
+                "error": "Event does not match an open intake",
+                "error_code": "INTAKE_REJECTED",
+                "trigger_id": payload["trigger_id"],
+                "correlation_id": payload["correlation_id"],
+                "intake": intake,
             },
         )
     if not already_alerted:
@@ -607,18 +675,18 @@ def _dispatch(
             correlation_id=payload["correlation_id"],
         )
         http_status = 503 if exc.error_code in ("WINDMILL_TOKEN_MISSING", "TRIGGER_DISABLED") else 502
-        return IngressResult(
-            http_status=http_status,
-            body={
-                "success": False,
-                "error": "Windmill trigger failed",
-                "error_code": exc.error_code,
-                "status": status,
-                "review_required": review_required,
-                "trigger_id": payload["trigger_id"],
-                "correlation_id": payload["correlation_id"],
-            },
-        )
+        failure: Dict[str, Any] = {
+            "success": False,
+            "error": "Windmill trigger failed",
+            "error_code": exc.error_code,
+            "status": status,
+            "review_required": review_required,
+            "trigger_id": payload["trigger_id"],
+            "correlation_id": payload["correlation_id"],
+        }
+        if intake is not None:
+            failure["intake"] = intake
+        return IngressResult(http_status=http_status, body=failure)
 
     job_id = run.get("job_id")
     result_code = f"wm_job:{job_id}" if job_id else "wm_wait_ok"
@@ -659,7 +727,9 @@ def _dispatch(
     }
     if job_id:
         body["job_id"] = job_id
-    if payload["wait"]:
+    if intake is not None:
+        body["intake"] = intake
+    elif payload["wait"]:
         body["result"] = run.get("result")
     return IngressResult(http_status=202 if not payload["wait"] else 200, body=body)
 

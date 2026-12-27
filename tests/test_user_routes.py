@@ -242,6 +242,32 @@ class TestUserRoutes(unittest.TestCase):
         )
         mock_manager.deactivate_user.assert_called_once_with(1)
 
+    @patch("core.platform_admin.is_platform_admin", return_value=False)
+    @patch("routes.user.api_key_manager")
+    @patch("routes.user.get_current_user_id", return_value=5)
+    def test_customer_cannot_mint_automation_key(self, _uid, mock_keys, _admin):
+        response = self.client.post(
+            '/api/user/api-keys', json={"scopes": ["leads:create", "automation:ingress"]}
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.get_json()["code"], "SCOPE_NOT_ALLOWED")
+        mock_keys.generate_api_key.assert_not_called()
+
+    @patch("routes.user.get_current_user_id", return_value=5)
+    def test_api_key_scopes_must_be_strings(self, _uid):
+        response = self.client.post('/api/user/api-keys', json={"scopes": "automation:ingress"})
+        self.assertEqual(response.status_code, 400)
+
+    @patch("routes.user.log_activity_event")
+    @patch("core.platform_admin.is_platform_admin", return_value=True)
+    @patch("routes.user.api_key_manager")
+    @patch("routes.user.get_current_user_id", return_value=1)
+    def test_platform_admin_can_mint_automation_key(self, _uid, mock_keys, _admin, _log):
+        mock_keys.generate_api_key.return_value = {"api_key": "k", "key_info": {"id": 3}}
+        response = self.client.post('/api/user/api-keys', json={"scopes": ["automation:ingress"]})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(mock_keys.generate_api_key.call_args.kwargs["scopes"], ["automation:ingress"])
+
 
 if __name__ == '__main__':
     unittest.main()

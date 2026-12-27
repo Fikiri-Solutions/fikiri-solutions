@@ -6,6 +6,7 @@ Never logs tokens or full payloads.
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import os
@@ -139,6 +140,12 @@ def _post_json(
         raise WindmillClientError(
             "Windmill request timed out",
             error_code="WINDMILL_TIMEOUT",
+        ) from exc
+    except (OSError, http.client.HTTPException) as exc:
+        # A reset or truncated reply can come after Windmill accepted the job.
+        raise WindmillClientError(
+            f"Windmill connection failed: {type(exc).__name__}",
+            error_code="WINDMILL_UNREACHABLE",
         ) from exc
 
 
