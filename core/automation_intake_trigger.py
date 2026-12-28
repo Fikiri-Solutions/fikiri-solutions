@@ -14,6 +14,7 @@ import logging
 import sys
 import threading
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
@@ -435,6 +436,135 @@ def _apply_business_state(source: str, payload: Dict[str, Any]) -> Dict[str, Any
     return {}
 
 
+_QUALIFICATION_KEYS = (
+    "requested_service",
+    "problem",
+    "decision_maker",
+    "urgency",
+    "budget",
+    "timeline",
+)
+
+
+def _crm_intake_fields(
+    source: str, payload: Dict[str, Any], state: Dict[str, Any]
+) -> Optional[Dict[str, Any]]:
+    """Lead details worth a CRM row. Interactive intakes wait until they are complete."""
+    if source == LEAD_SOURCE:
+        lead = payload.get("lead") if isinstance(payload.get("lead"), dict) else {}
+        fields = dict(lead)
+    elif (
+        source == INTERACTIVE_SOURCE
+        and state.get("complete")
+        and state.get("accepted")
+        and not state.get("duplicate_event")
+    ):
+        fields = dict(state.get("collected") or {})
+    else:
+        return None
+    email = fields.get("email")
+    if not isinstance(email, str) or "@" not in email:
+        return None
+    return fields
+
+
+def _write_crm_lead(user_id: int, fields: Dict[str, Any], correlation_id: str) -> bool:
+    """Create or merge the account's CRM lead. Email stays unique for that account."""
+    from crm.service import (
+        _crm_meta_dict,
+        _crm_tags_list,
+        enhanced_crm_service,
+        normalize_lead_email,
+    )
+
+    email = normalize_lead_email(fields.get("email"))
+    name = fields.get("name")
+    if not isinstance(name, str) or not name.strip():
+        name = email.split("@", 1)[0]
+    else:
+        name = name.strip()
+    problem = ""
+    for key in ("requested_service", "problem"):
+        value = fields.get(key)
+        if isinstance(value, str) and value.strip():
+            problem = " ".join(value.split())[:300]
+            break
+    follow_up = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
+    next_action = "Reply during business hours and agree the next step."
+    notes = (
+        f"Problem: {problem or 'not stated'}. "
+        f"Next action: {next_action} Follow up by {follow_up}."
+    )
+    metadata: Dict[str, Any] = {
+        "intake_source": "automation_intake",
+        "correlation_id": correlation_id,
+        "next_action": next_action,
+        "follow_up_date": follow_up,
+    }
+    if problem:
+        metadata["problem"] = problem
+    for key in _QUALIFICATION_KEYS:
+        value = fields.get(key)
+        if isinstance(value, str) and value.strip() and key not in metadata:
+            metadata[key] = " ".join(value.split())[:300]
+
+    lead_data = {
+        "email": email,
+        "name": name[:200],
+        "phone": fields.get("phone") if isinstance(fields.get("phone"), str) else None,
+        "company": fields.get("company") if isinstance(fields.get("company"), str) else None,
+        "source": "automation_intake",
+        "stage": "new",
+        "notes": notes,
+        "tags": ["automation-intake"],
+        "metadata": metadata,
+        "correlation_id": correlation_id,
+    }
+    try:
+        result = enhanced_crm_service.create_lead(user_id, lead_data)
+        if result.get("success"):
+            return True
+        if result.get("error_code") != "LEAD_EXISTS":
+            logger.warning("automation_intake_crm_write_failed")
+            return False
+        rows = db_optimizer.execute_query(
+            """SELECT id, notes, metadata, tags FROM leads
+               WHERE user_id = ? AND lower(email) = lower(?) AND withdrawn_at IS NULL
+               LIMIT 1""",
+            (user_id, email),
+        )
+        if not rows:
+            logger.warning("automation_intake_crm_write_failed")
+            return False
+        row = rows[0]
+        old_meta = _crm_meta_dict(row.get("metadata"))
+        if correlation_id and old_meta.get("correlation_id") == correlation_id:
+            return True
+        merged_meta = {**old_meta, **metadata}
+        old_notes = row.get("notes") or ""
+        new_notes = f"{old_notes}\n\n{notes}" if old_notes else notes
+        tags = list(dict.fromkeys([*_crm_tags_list(row.get("tags")), "automation-intake"]))
+        updates: Dict[str, Any] = {
+            "name": name[:200],
+            "notes": new_notes[:65000],
+            "metadata": merged_meta,
+            "tags": tags,
+            "correlation_id": correlation_id,
+        }
+        if lead_data["phone"]:
+            updates["phone"] = lead_data["phone"]
+        if lead_data["company"]:
+            updates["company"] = lead_data["company"]
+        updated = enhanced_crm_service.update_lead(int(row["id"]), user_id, updates)
+        if not updated.get("success"):
+            logger.warning("automation_intake_crm_write_failed")
+            return False
+        return True
+    except Exception:
+        logger.warning("automation_intake_crm_write_failed")
+        return False
+
+
 def _owner_alert(
     source: str, payload: Dict[str, Any], state: Dict[str, Any]
 ) -> Optional[Tuple[str, Dict[str, Any]]]:
@@ -593,6 +723,7 @@ def _dispatch(
                 "PERSIST_FAILED",
                 "INTAKE_CONFLICT",
                 "INTAKE_REJECTED",
+                "CRM_WRITE_FAILED",
             )
             receipt = _select_receipt(source, payload["trigger_id"])
             dup = None
@@ -634,6 +765,21 @@ def _dispatch(
                 "trigger_id": payload["trigger_id"],
                 "correlation_id": payload["correlation_id"],
                 "intake": intake,
+            },
+        )
+    crm_fields = _crm_intake_fields(source, payload, state)
+    if crm_fields is not None and not _write_crm_lead(
+        principal.user_id, crm_fields, payload["correlation_id"]
+    ):
+        _fail_receipt(source, payload["trigger_id"], error_code="CRM_WRITE_FAILED")
+        return IngressResult(
+            http_status=500,
+            body={
+                "success": False,
+                "error": "Failed to save the lead in the CRM",
+                "error_code": "CRM_WRITE_FAILED",
+                "trigger_id": payload["trigger_id"],
+                "correlation_id": payload["correlation_id"],
             },
         )
     if not already_alerted:

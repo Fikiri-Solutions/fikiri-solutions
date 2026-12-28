@@ -809,6 +809,126 @@ def test_intake_rate_limit_is_per_api_key(client, monkeypatch):
     run.assert_not_called()
 
 
+def _crm_lead(email):
+    rows = db_optimizer.execute_query(
+        "SELECT id, name, phone, company, source, stage, notes, metadata FROM leads WHERE user_id=? AND lower(email)=lower(?)",
+        (7, email),
+    )
+    return rows[0] if rows else None
+
+
+def test_lead_intake_writes_crm_lead_with_next_action(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    body = {
+        "trigger_id": "trig_crm_lead",
+        "correlation_id": "corr_crm_lead",
+        "lead": {
+            "email": "crm-lead@example.com",
+            "name": "Riley",
+            "phone": "555-0144",
+            "company": "Riley Co",
+            "requested_service": "missed quote requests",
+            "timeline": "this month",
+        },
+    }
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ), patch("core.contact_api._send_contact_email", return_value=True):
+        resp = _post(client, "lead-intake", body)
+        again = _post(
+            client,
+            "lead-intake",
+            {
+                **body,
+                "trigger_id": "trig_crm_lead_2",
+                "correlation_id": "corr_crm_lead_2",
+                "lead": {**body["lead"], "phone": "555-0199"},
+            },
+        )
+    assert resp.status_code == 202
+    assert again.status_code == 202
+    row = _crm_lead("crm-lead@example.com")
+    assert row is not None
+    assert row["name"] == "Riley"
+    assert row["phone"] == "555-0199"
+    assert row["company"] == "Riley Co"
+    assert row["source"] == "automation_intake"
+    assert row["stage"] == "new"
+    assert "missed quote requests" in row["notes"]
+    assert "Follow up by" in row["notes"]
+    meta = json.loads(row["metadata"])
+    assert meta["next_action"].startswith("Reply during business hours")
+    assert meta["timeline"] == "this month"
+    assert meta["problem"] == "missed quote requests"
+    count = db_optimizer.execute_query(
+        "SELECT COUNT(*) AS n FROM leads WHERE user_id=? AND lower(email)=lower(?)",
+        (7, "crm-lead@example.com"),
+    )
+    assert count[0]["n"] == 1
+
+
+def test_interactive_intake_writes_crm_only_when_complete(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_INTERACTIVE_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    before = db_optimizer.execute_query(
+        "SELECT COUNT(*) AS n FROM leads WHERE user_id=? AND source=?",
+        (7, "automation_intake"),
+    )[0]["n"]
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ), patch("core.contact_api._send_contact_email", return_value=True):
+        first = _post(client, "interactive-intake", _interactive_body(trigger_id="trig_crm_open"))
+        assert first.status_code == 202
+        after_open = db_optimizer.execute_query(
+            "SELECT COUNT(*) AS n FROM leads WHERE user_id=? AND source=?",
+            (7, "automation_intake"),
+        )[0]["n"]
+        assert after_open == before
+        pending = first.get_json()["intake"]["pending_request_id"]
+        done = _interactive_body(trigger_id="trig_crm_done", correlation_id="corr_crm_done")
+        done["event"] = dict(
+            done["event"],
+            event_id="evt-crm-done",
+            pending_request_id=pending,
+            fields={"email": "crm-intake@example.com"},
+        )
+        finished = _post(client, "interactive-intake", done)
+    assert finished.status_code == 202
+    row = _crm_lead("crm-intake@example.com")
+    assert row is not None
+    assert row["name"] == "Jordan Mitchell"
+    assert "Follow up by" in row["notes"]
+    assert json.loads(row["metadata"])["correlation_id"] == "corr_crm_done"
+
+
+def test_crm_write_failure_stops_before_alert_and_can_retry(client, monkeypatch):
+    monkeypatch.setenv("FIKIRI_LEAD_INTAKE_TRIGGER_ENABLED", "1")
+    _mock_key(monkeypatch)
+    body = {
+        "trigger_id": "trig_crm_fail",
+        "lead": {"email": "crm-fail@example.com", "name": "Fail Case"},
+    }
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK) as run, patch(
+        "core.automation_intake_trigger._write_crm_lead", return_value=False
+    ), patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ) as slack, patch("core.contact_api._send_contact_email", return_value=True) as email:
+        failed = _post(client, "lead-intake", body)
+    assert failed.status_code == 500
+    assert failed.get_json()["error_code"] == "CRM_WRITE_FAILED"
+    assert slack.call_count == 0 and email.call_count == 0
+    run.assert_not_called()
+
+    with patch("core.automation_intake_trigger.run_flow", return_value=_RUN_OK), patch(
+        "core.lead_form_notifications.send_lead_slack_notification", return_value=True
+    ) as slack, patch("core.contact_api._send_contact_email", return_value=True) as email:
+        retried = _post(client, "lead-intake", body)
+    assert retried.status_code == 202
+    assert slack.call_count == 1 and email.call_count == 1
+    assert _crm_lead("crm-fail@example.com") is not None
+
+
 @pytest.mark.parametrize(
     "error",
     [ConnectionResetError("reset"), http.client.IncompleteRead(b"")],
